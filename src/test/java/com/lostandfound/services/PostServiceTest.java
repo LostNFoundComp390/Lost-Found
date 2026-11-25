@@ -1,6 +1,7 @@
 package com.lostandfound.services;
 
 import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.ValidationException;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
@@ -205,5 +206,124 @@ class PostServiceTest {
         postService.deletePost(postId);
 
         verify(postRepo, times(1)).deletePost(postId);
+    }
+
+    @Test
+    void searchByKeyword_NoLoggedInUser_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+
+        assertThrows(AuthorizationException.class, () -> postService.searchByKeyword("AirPods"));
+
+        verifyNoInteractions(postRepo);
+    }
+
+    @Test
+    void searchByLocation_NoLoggedInUser_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+
+        assertThrows(AuthorizationException.class, () -> postService.searchByLocation("Burnell"));
+
+        verifyNoInteractions(postRepo);
+    }
+
+// --- Null Search Inputs (should safely fall back instead of NPE) ---
+
+    @Test
+    void searchByKeyword_NullAsAdmin_FallsBackToFindAll() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAll()).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword(null);
+
+        assertEquals(expected, result);
+        verify(postRepo).findAll();
+        verify(postRepo, never()).searchByKeyword(any());
+    }
+
+    @Test
+    void searchByKeyword_NullAsUser_FallsBackToFindAllUser() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllUser()).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword(null);
+
+        assertEquals(expected, result);
+        verify(postRepo).findAllUser();
+        verify(postRepo, never()).searchByKeywordUser(any());
+    }
+
+    @Test
+    void searchByLocation_NullAsAdmin_FallsBackToFindAll() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAll()).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation(null);
+
+        assertEquals(expected, result);
+        verify(postRepo).findAll();
+        verify(postRepo, never()).searchByLocation(any());
+    }
+
+    @Test
+    void searchByLocation_NullAsUser_FallsBackToFindAllUser() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllUser()).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation(null);
+
+        assertEquals(expected, result);
+        verify(postRepo).findAllUser();
+        verify(postRepo, never()).searchByLocationUser(any());
+    }
+
+    @Test
+    void updatePost_WhenNotLoggedIn_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+        Post post = mock(Post.class);
+
+        assertThrows(AuthorizationException.class, () -> postService.updatePost(post));
+
+        verifyNoInteractions(postRepo);
+    }
+
+    @Test
+    void updatePost_WhenNotAdmin_ThrowsAuthorizationException() {
+        loginAs(false);
+        Post post = mock(Post.class);
+
+        assertThrows(AuthorizationException.class, () -> postService.updatePost(post));
+
+        verifyNoInteractions(postRepo);
+    }
+
+    @Test
+    void updatePost_NullPostAsAdmin_ThrowsValidationException() {
+        loginAs(true);
+
+        assertThrows(ValidationException.class, () -> postService.updatePost(null));
+
+        verifyNoInteractions(postRepo);
+    }
+
+    @Test
+    void deletePost_WhenNotLoggedIn_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+
+        assertThrows(AuthorizationException.class, () -> postService.deletePost(42L));
+
+        verifyNoInteractions(postRepo);
+    }
+
+    @Test
+    void deletePost_WhenNotAdmin_ThrowsAuthorizationException() {
+        loginAs(false);
+
+        assertThrows(AuthorizationException.class, () -> postService.deletePost(42L));
+
+        verifyNoInteractions(postRepo);
     }
 }

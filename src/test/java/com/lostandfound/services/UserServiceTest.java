@@ -1,6 +1,7 @@
 package com.lostandfound.services;
 
 import com.lostandfound.exception.UserNotFoundException;
+import com.lostandfound.exception.ValidationException;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
 import com.lostandfound.repo.UserRepository;
@@ -41,6 +42,7 @@ class UserServiceTest {
 
         assertNull(result);
     }
+
     @Test
     void login_BlankInputs_ReturnsNull() {
         // empty username
@@ -49,6 +51,7 @@ class UserServiceTest {
         // empty password
         assertNull(userService.login("user1", ""), "login should return null when username is empty");
     }
+
     @Test
     void login_BlankInputs_ReturnsNullAndSkipsRepo() {
         assertNull(userService.login("", "password"));
@@ -57,6 +60,7 @@ class UserServiceTest {
 
         verifyNoInteractions(repo); // Proves we exited early without hitting the DB
     }
+
     @Test
     void login_ValidCredentials_ReturnsUserAndSetsSession() {
         String rawPassword = "password1234";
@@ -71,6 +75,7 @@ class UserServiceTest {
         assertEquals("admin", result.getUsername());
         assertEquals(storedUser, UserSession.getInstance().getCurrentUser());
     }
+
     @Test
     void login_WrongPassword_ReturnsNullAndDoesNotSetSession() {
         String hashed = Password.hash("correctPassword").withBcrypt().getResult();
@@ -83,6 +88,15 @@ class UserServiceTest {
         assertNull(result);
         assertNull(UserSession.getInstance().getCurrentUser());
     }
+
+    @Test
+    void login_NullInputs_DoesNotCrashWithNpe() {
+        assertThrows(ValidationException.class, () -> userService.login(null, "password"));
+        assertThrows(ValidationException.class, () -> userService.login("admin", null));
+
+        verifyNoInteractions(repo);
+    }
+
     @Test
     void delete_Success() throws UserNotFoundException {
         String username = "testUser";
@@ -120,6 +134,12 @@ class UserServiceTest {
         }
     }
 
+    @Test
+    void delete_NullUsername_ThrowsValidationException() {
+        assertThrows(ValidationException.class, () -> userService.delete(null));
+
+        verifyNoInteractions(repo);
+    }
 
     @Test
     void register_NewUser_HashesPasswordAndSaves() {
@@ -153,4 +173,5 @@ class UserServiceTest {
         assertEquals("User already exists", ex.getMessage());
         verify(repo, never()).save(any(User.class));
     }
+
 }
