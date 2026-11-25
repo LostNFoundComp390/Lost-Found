@@ -1,0 +1,209 @@
+package com.lostandfound.services;
+
+import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.model.Post;
+import com.lostandfound.model.User;
+import com.lostandfound.model.UserSession;
+import com.lostandfound.repo.PostRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class PostServiceTest {
+
+    @Mock
+    private PostRepository postRepo;
+
+    @InjectMocks
+    private PostService postService;
+
+    @AfterEach
+    void tearDown() {
+        // Always reset the session so tests don't leak state into each other
+        UserSession.getInstance().setCurrentUser(null);
+    }
+
+    // Helper to simulate who is logged in
+    private void loginAs(boolean isAdmin) {
+        User mockUser = mock(User.class);
+        when(mockUser.isAdmin()).thenReturn(isAdmin);
+        UserSession.getInstance().setCurrentUser(mockUser);
+    }
+
+    @Test
+    void findAll_AsAdmin_CallsAdminRepoMethod() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAll()).thenReturn(expected);
+
+        List<Post> result = postService.findAll();
+
+        assertEquals(expected, result);
+        verify(postRepo).findAll();
+        verify(postRepo, never()).findAllUser();
+    }
+
+    @Test
+    void findAll_AsRegularUser_CallsUserRepoMethod() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllUser()).thenReturn(expected);
+
+        List<Post> result = postService.findAll();
+
+        assertEquals(expected, result);
+        verify(postRepo).findAllUser();
+        verify(postRepo, never()).findAll();
+    }
+
+    @Test
+    void findAll_NoLoggedInUser_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+
+        assertThrows(AuthorizationException.class, () -> postService.findAll());
+
+        verifyNoInteractions(postRepo);
+    }
+
+
+    @Test
+    void searchByKeyword_BlankAsAdmin_FallsBackToFindAll() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAll()).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword("   ");
+
+        assertEquals(expected, result);
+        verify(postRepo).findAll();
+        verify(postRepo, never()).searchByKeyword(anyString());
+    }
+
+    @Test
+    void searchByKeyword_BlankAsUser_FallsBackToFindAllUser() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllUser()).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword("");
+
+        assertEquals(expected, result);
+        verify(postRepo).findAllUser();
+        verify(postRepo, never()).searchByKeywordUser(anyString());
+    }
+
+    @Test
+    void searchByKeyword_ValidKeywordAsAdmin_CallsAdminSearch() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByKeyword("AirPods")).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword("AirPods");
+
+        assertEquals(expected, result);
+        verify(postRepo).searchByKeyword("AirPods");
+        verify(postRepo, never()).searchByKeywordUser(anyString());
+    }
+
+    @Test
+    void searchByKeyword_ValidKeywordAsUser_CallsUserSearch() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByKeywordUser("AirPods")).thenReturn(expected);
+
+        List<Post> result = postService.searchByKeyword("AirPods");
+
+        assertEquals(expected, result);
+        verify(postRepo).searchByKeywordUser("AirPods");
+        verify(postRepo, never()).searchByKeyword(anyString());
+    }
+
+
+    @Test
+    void searchByLocation_BlankAsAdmin_FallsBackToFindAll() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAll()).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation(" ");
+
+        assertEquals(expected, result);
+        verify(postRepo).findAll();
+        verify(postRepo, never()).searchByLocation(anyString());
+    }
+
+    @Test
+    void searchByLocation_BlankAsUser_FallsBackToFindAllUser() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllUser()).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation("");
+
+        assertEquals(expected, result);
+        verify(postRepo).findAllUser();
+        verify(postRepo, never()).searchByLocationUser(anyString());
+    }
+
+    @Test
+    void searchByLocation_ValidLocationAsAdmin_CallsAdminSearch() {
+        loginAs(true);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByLocation("Burnell")).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation("Burnell");
+
+        assertEquals(expected, result);
+        verify(postRepo).searchByLocation("Burnell");
+        verify(postRepo, never()).searchByLocationUser(anyString());
+    }
+
+    @Test
+    void searchByLocation_ValidLocationAsUser_CallsUserSearch() {
+        loginAs(false);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByLocationUser("Burnell")).thenReturn(expected);
+
+        List<Post> result = postService.searchByLocation("Burnell");
+
+        assertEquals(expected, result);
+        verify(postRepo).searchByLocationUser("Burnell");
+        verify(postRepo, never()).searchByLocation(anyString());
+    }
+
+
+    @Test
+    void updateExpiredStatus_DelegatesToRepo() {
+        postService.updateExpiredStatus();
+
+        verify(postRepo, times(1)).updateExpiredStatus();
+    }
+
+    @Test
+    void updatePost_DelegatesToRepo() {
+        Post post = mock(Post.class);
+
+        postService.updatePost(post);
+
+        verify(postRepo, times(1)).updatePost(post);
+    }
+
+    @Test
+    void deletePost_DelegatesToRepo() {
+        long postId = 42L;
+
+        postService.deletePost(postId);
+
+        verify(postRepo, times(1)).deletePost(postId);
+    }
+}
