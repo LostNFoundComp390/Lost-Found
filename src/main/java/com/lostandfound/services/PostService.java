@@ -1,6 +1,9 @@
 package com.lostandfound.services;
 
 import com.lostandfound.model.Post;
+import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.ValidationException;
+import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
 import com.lostandfound.repo.PostRepository;
 
@@ -14,15 +17,15 @@ public class PostService {
     }
 
     public List<Post> findAll() {
-        boolean isAdmin = UserSession.getInstance().getCurrentUser().isAdmin();
+        boolean isAdmin = requireLoggedInUser().isAdmin();
         return isAdmin
             ? postRepo.findAll()
             : postRepo.findAllUser();
     }
 
     public List<Post> searchByKeyword(String keyword) {
-        boolean isAdmin = UserSession.getInstance().getCurrentUser().isAdmin();
-        if(keyword.isBlank()) {
+        boolean isAdmin = requireLoggedInUser().isAdmin();
+        if(keyword == null || keyword.isBlank()) {
             return isAdmin
                 ? postRepo.findAll()
                 : postRepo.findAllUser();
@@ -34,8 +37,8 @@ public class PostService {
     }
 
     public List<Post> searchByLocation(String location){
-        boolean isAdmin = UserSession.getInstance().getCurrentUser().isAdmin();
-        if(location.isBlank()){
+        boolean isAdmin = requireLoggedInUser().isAdmin();
+        if(location == null || location.isBlank()){
             return isAdmin
                     ? postRepo.findAll()
                     : postRepo.findAllUser();
@@ -55,10 +58,29 @@ public class PostService {
     }
 
     public void updatePost(Post post){
+        requireAdmin();
+        if (post == null) {
+            throw new ValidationException("Post cannot be null.");
+        }
         postRepo.updatePost(post);
     }
 
     public void deletePost(long postID){
+        requireAdmin();
         postRepo.deletePost(postID);
+    }
+
+    private User requireLoggedInUser() {
+        User user = UserSession.getInstance().getCurrentUser();
+        if (user == null) {
+            throw new AuthorizationException("Your session has expired. Please log in again.");
+        }
+        return user;
+    }
+
+    private void requireAdmin() {
+        if (!requireLoggedInUser().isAdmin()) {
+            throw new AuthorizationException("Admin privileges are required for this action.");
+        }
     }
 }
