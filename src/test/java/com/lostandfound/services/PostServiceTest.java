@@ -192,6 +192,7 @@ class PostServiceTest {
 
     @Test
     void updatePost_DelegatesToRepo() {
+        loginAs(true);
         Post post = mock(Post.class);
 
         postService.updatePost(post);
@@ -201,6 +202,7 @@ class PostServiceTest {
 
     @Test
     void deletePost_DelegatesToRepo() {
+        loginAs(true);
         long postId = 42L;
 
         postService.deletePost(postId);
@@ -225,8 +227,6 @@ class PostServiceTest {
 
         verifyNoInteractions(postRepo);
     }
-
-// --- Null Search Inputs (should safely fall back instead of NPE) ---
 
     @Test
     void searchByKeyword_NullAsAdmin_FallsBackToFindAll() {
@@ -261,6 +261,7 @@ class PostServiceTest {
         when(postRepo.findAll()).thenReturn(expected);
 
         List<Post> result = postService.searchByLocation(null);
+
 
         assertEquals(expected, result);
         verify(postRepo).findAll();

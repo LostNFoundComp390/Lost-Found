@@ -1,5 +1,8 @@
 package com.lostandfound.services;
 
+import com.lostandfound.exception.AuthenticationException;
+import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.exception.UserNotFoundException;
 import com.lostandfound.exception.ValidationException;
 import com.lostandfound.model.User;
@@ -13,7 +16,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -33,32 +35,11 @@ class UserServiceTest {
         UserSession.getInstance().setCurrentUser(null);
     }
 
-    @Test
-    void login_UserNotFound_ReturnsNull() {
-        String username = "nonExistent";
-        when(repo.findByUsername(username)).thenReturn(null);
-
-        User result = userService.login(username, "anyPassword");
-
-        assertNull(result);
-    }
-
-    @Test
-    void login_BlankInputs_ReturnsNull() {
-        // empty username
-        assertNull(userService.login("", "password"), "login should return null when username is empty");
-
-        // empty password
-        assertNull(userService.login("user1", ""), "login should return null when username is empty");
-    }
-
-    @Test
-    void login_BlankInputs_ReturnsNullAndSkipsRepo() {
-        assertNull(userService.login("", "password"));
-        assertNull(userService.login("user1", ""));
-        assertNull(userService.login("   ", "   "));
-
-        verifyNoInteractions(repo); // Proves we exited early without hitting the DB
+    // Helper to simulate who is logged in
+    private void loginAs(boolean isAdmin) {
+        User mockUser = mock(User.class);
+        when(mockUser.isAdmin()).thenReturn(isAdmin);
+        UserSession.getInstance().setCurrentUser(mockUser);
     }
 
     @Test
@@ -66,77 +47,47 @@ class UserServiceTest {
         String rawPassword = "password1234";
         String hashed = Password.hash(rawPassword).withBcrypt().getResult();
         User storedUser = User.of("Admin", "admin", hashed, "admin@campus.edu");
-
         when(repo.findByUsername("admin")).thenReturn(storedUser);
 
         User result = userService.login("admin", rawPassword);
 
-        assertNotNull(result);
-        assertEquals("admin", result.getUsername());
+        assertEquals(storedUser, result);
         assertEquals(storedUser, UserSession.getInstance().getCurrentUser());
     }
 
     @Test
-    void login_WrongPassword_ReturnsNullAndDoesNotSetSession() {
-        String hashed = Password.hash("correctPassword").withBcrypt().getResult();
-        User storedUser = User.of("User", "micheal", hashed, "micheal@campus.edu");
+    void login_UserNotFound_ThrowsAuthenticationException() {
+        String username = "nonExistent";
+        when(repo.findByUsername(username)).thenReturn(null);
 
-        when(repo.findByUsername("micheal")).thenReturn(storedUser);
+        AuthenticationException ex = assertThrows(
+            AuthenticationException.class,
+            () -> userService.login(username, "anyPassword")
+        );
 
-        User result = userService.login("micheal", "wrongPassword");
-
-        assertNull(result);
+        assertEquals("Username or password is incorrect!", ex.getMessage());
         assertNull(UserSession.getInstance().getCurrentUser());
     }
 
     @Test
-    void login_NullInputs_DoesNotCrashWithNpe() {
+    void login_WrongPassword_ThrowsAuthenticationException() {
+        String hashed = Password.hash("correctPassword").withBcrypt().getResult();
+        User storedUser = User.of("User", "micheal", hashed, "micheal@campus.edu");
+        when(repo.findByUsername("micheal")).thenReturn(storedUser);
+
+        assertThrows(
+            AuthenticationException.class,
+            () -> userService.login("micheal", "wrongPassword")
+        );
+        assertNull(UserSession.getInstance().getCurrentUser());
+    }
+
+    @Test
+    void login_BlankOrNullInputs_ThrowsValidationExceptionAndSkipsRepo() {
+        assertThrows(ValidationException.class, () -> userService.login("", "password"));
+        assertThrows(ValidationException.class, () -> userService.login("user1", ""));
         assertThrows(ValidationException.class, () -> userService.login(null, "password"));
-        assertThrows(ValidationException.class, () -> userService.login("admin", null));
-
-        verifyNoInteractions(repo);
-    }
-
-    @Test
-    void delete_Success() throws UserNotFoundException {
-        String username = "testUser";
-        when(repo.exists(username)).thenReturn(true);
-
-        userService.delete(username);
-
-        verify(repo, times(1)).delete(username);
-    }
-
-    @Test
-    void delete_EmptyUsername_ThrowsIllegalArgumentException() throws UserNotFoundException {
-        String username = "";
-
-        try {
-            userService.delete(username);
-            fail("Expected IllegalArgumentException was not thrown");
-        } catch (IllegalArgumentException e) {
-            // Test passes because the correct exception was caught
-            assertEquals("Username is empty", e.getMessage());
-        }
-    }
-
-    @Test
-    void delete_UserNotFound_ThrowsUserNotFoundException() {
-        String username = "unknownUser";
-        when(repo.exists(username)).thenReturn(false);
-
-        try {
-            userService.delete(username);
-            fail("Expected UserNotFoundException was not thrown");
-        } catch (UserNotFoundException e) {
-            // Test passes because the correct exception was caught
-            assertEquals("User doesn't exist", e.getMessage());
-        }
-    }
-
-    @Test
-    void delete_NullUsername_ThrowsValidationException() {
-        assertThrows(ValidationException.class, () -> userService.delete(null));
+        assertThrows(ValidationException.class, () -> userService.login("user1", null));
 
         verifyNoInteractions(repo);
     }
@@ -147,31 +98,105 @@ class UserServiceTest {
 
         userService.register("User", "newUser", "mySecret123", "new@campus.edu");
 
-        // Capture the User object created inside register()
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(repo).save(userCaptor.capture());
 
-        User savedUser = userCaptor.getValue();
-        assertEquals("User", savedUser.getRole());
-        assertEquals("newUser", savedUser.getUsername());
-        assertEquals("new@campus.edu", savedUser.getEmail());
-
-        // Confirm it wasn't saved as plain text and actually matches Bcrypt
-        assertNotEquals("mySecret123", savedUser.getPassword());
-        assertTrue(Password.check("mySecret123", savedUser.getPassword()).withBcrypt());
+        User saved = userCaptor.getValue();
+        assertEquals("User", saved.getRole());
+        assertEquals("newUser", saved.getUsername());
+        assertEquals("new@campus.edu", saved.getEmail());
+        assertNotEquals("mySecret123", saved.getPassword());
+        assertTrue(Password.check("mySecret123", saved.getPassword()).withBcrypt());
     }
 
     @Test
-    void register_ExistingUser_ThrowsExceptionAndDoesNotSave() {
+    void register_BlankOrNullInputs_ThrowsValidationException() {
+        assertThrows(ValidationException.class, () -> userService.register("User", "", "pass", "a@b.com"));
+        assertThrows(ValidationException.class, () -> userService.register("User", "u", null, "a@b.com"));
+
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void register_ExistingUser_ThrowsDuplicateUserException() {
         when(repo.exists("admin")).thenReturn(true);
 
-        RuntimeException ex = assertThrows(
-            RuntimeException.class,
+        DuplicateUserException ex = assertThrows(
+            DuplicateUserException.class,
             () -> userService.register("Admin", "admin", "pass", "admin@campus.edu")
         );
 
         assertEquals("User already exists", ex.getMessage());
-        verify(repo, never()).save(any(User.class));
+        verify(repo, never()).save(any());
     }
 
+    @Test
+    void isUsernameAvailable_HandlesBlankAndRepoLookup() {
+        assertFalse(userService.isUsernameAvailable(""));
+        assertFalse(userService.isUsernameAvailable(null));
+
+        when(repo.exists("taken")).thenReturn(true);
+        when(repo.exists("free")).thenReturn(false);
+
+        assertFalse(userService.isUsernameAvailable("taken"));
+        assertTrue(userService.isUsernameAvailable("free"));
+    }
+
+    @Test
+    void delete_Success() {
+        loginAs(true);
+        String username = "testUser";
+        when(repo.exists(username)).thenReturn(true);
+
+        userService.delete(username);
+
+        verify(repo, times(1)).delete(username);
+    }
+
+    @Test
+    void delete_NotLoggedIn_ThrowsAuthorizationException() {
+        UserSession.getInstance().setCurrentUser(null);
+
+        assertThrows(AuthorizationException.class, () -> userService.delete("testUser"));
+
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_NotAdmin_ThrowsAuthorizationException() {
+        loginAs(false);
+
+        assertThrows(AuthorizationException.class, () -> userService.delete("testUser"));
+
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_EmptyOrNullUsername_ThrowsValidationException() {
+        loginAs(true);
+
+        ValidationException ex = assertThrows(
+            ValidationException.class,
+            () -> userService.delete("")
+        );
+        assertEquals("Username is empty", ex.getMessage());
+
+        assertThrows(ValidationException.class, () -> userService.delete(null));
+        verify(repo, never()).delete(any());
+    }
+
+    @Test
+    void delete_UserNotFound_ThrowsUserNotFoundException() {
+        loginAs(true);
+        String username = "unknownUser";
+        when(repo.exists(username)).thenReturn(false);
+
+        UserNotFoundException ex = assertThrows(
+            UserNotFoundException.class,
+            () -> userService.delete(username)
+        );
+
+        assertEquals("User doesn't exist", ex.getMessage());
+        verify(repo, never()).delete(any());
+    }
 }
