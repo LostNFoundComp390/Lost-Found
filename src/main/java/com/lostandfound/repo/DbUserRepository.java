@@ -1,6 +1,7 @@
 package com.lostandfound.repo;
 
 import com.lostandfound.db.Database;
+import com.lostandfound.exception.DataAccessException;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserPublic;
 
@@ -31,7 +32,7 @@ public class DbUserRepository implements UserRepository {
                 return rs.next();
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -57,7 +58,7 @@ public class DbUserRepository implements UserRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -81,7 +82,7 @@ public class DbUserRepository implements UserRepository {
             ps.setString(4, user.getEmail());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -104,7 +105,7 @@ public class DbUserRepository implements UserRepository {
             );
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
         return users;
     }
@@ -119,7 +120,7 @@ public class DbUserRepository implements UserRepository {
             ps.setString(1, username);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 }
