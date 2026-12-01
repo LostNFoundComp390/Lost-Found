@@ -173,7 +173,7 @@ public class DbPostsRepository implements PostRepository {
     }
 
     @Override
-    public List<Post> searchByKeyword(String keyword) {
+    public List<Post> searchByKeywordNonExpired(String keyword) {
         String pattern = "%" + keyword + "%";
         String sql = """
             SELECT *
@@ -205,7 +205,7 @@ public class DbPostsRepository implements PostRepository {
     }
 
     @Override
-    public List<Post> searchByKeywordUser(String keyword) {
+    public List<Post> searchByKeyword(String keyword) {
         String pattern = "%" + keyword + "%";
         String sql = """
             SELECT *
@@ -425,6 +425,7 @@ public class DbPostsRepository implements PostRepository {
             throw new RuntimeException(e);
         }
     }
+
 
 
     public List<Claim> findClaims(long listingID){
