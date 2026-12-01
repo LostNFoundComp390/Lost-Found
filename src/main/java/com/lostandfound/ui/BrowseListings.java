@@ -150,6 +150,9 @@ public class BrowseListings extends JPanel {
         searchButton.addActionListener(event -> {
             makeSearch();
         });
+        createPostButton.addActionListener(event-> {
+            newPost();
+        });
 
 
         // action listeners for locations
@@ -383,6 +386,10 @@ public class BrowseListings extends JPanel {
     public void removePost(Post post) {
         allPosts.remove(post);
         setPosts(allPosts);
+    }
+
+    public void newPost(){
+        controls.createNewPost();
     }
 }
 
