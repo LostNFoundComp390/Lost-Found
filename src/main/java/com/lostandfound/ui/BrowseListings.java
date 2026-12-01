@@ -106,7 +106,6 @@ public class BrowseListings extends JPanel {
         listModel.add(electronicsButton, constraints(0, 2, 1, 0,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(clothingsButton, constraints(0, 3, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(bagsButton, constraints(0, 4, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(allButton, constraints(0, 5, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
 
         // Add the location buttons
         listModel.add(locations, constraints(0,6,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
