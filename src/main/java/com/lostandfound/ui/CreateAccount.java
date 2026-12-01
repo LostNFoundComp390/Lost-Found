@@ -53,7 +53,7 @@ public class CreateAccount extends JFrame implements ActionListener {
     private String email = "";
     private String firstName = "";
     private String lastName = "";
-    private String user = "user;";
+    private String user = "user";
 
     private boolean isUsernameFieldEmpty = false;
     private boolean isUsernameAvailable = false;
@@ -298,7 +298,7 @@ public class CreateAccount extends JFrame implements ActionListener {
                 lastNameTextFieldEmpty.setVisible(false);
             }
 
-            if (!isUsernameFieldEmpty && isUsernameAvailable && isUsernameMinimumLength && !isPasswordFieldEmpty && doPasswordsMatch && isPasswordLegal && !isEmailTextFieldEmpty && !isFirstNameFieldEmpty && !isLastNameFieldEmpty) {
+            if (!isUsernameFieldEmpty && isUsernameAvailable && isUsernameMinimumLength && !isPasswordFieldEmpty && doPasswordsMatch && isPasswordLegal && isPasswordTooShort && !isEmailTextFieldEmpty && !isFirstNameFieldEmpty && !isLastNameFieldEmpty) {
                 userService.register(user, username, password, email);
                 this.dispose();
                 new LoginUI(controller, userService);
