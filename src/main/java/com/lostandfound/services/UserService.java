@@ -28,7 +28,7 @@ public class UserService {
      * @param username
      * @param password
      * @return A {@link User} if credentials match
-     * @throws ValidationException if username or password is blank/null
+     * @throws ValidationException if username or password is blank or null
      * @throws AuthenticationException if credentials do not match
      */
     public User login(String username, String password) {
@@ -59,7 +59,7 @@ public class UserService {
      * @param username
      * @param password
      * @param email
-     * @throws ValidationException if any required field is blank/null
+     * @throws ValidationException if any required field is blank or null
      * @throws DuplicateUserException if the user already exists
      */
     void register(String role, String username, String password, String email) {

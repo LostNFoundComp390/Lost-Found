@@ -1,19 +1,13 @@
 package com.lostandfound.ui;
-/**
- * Kaitlyn Tucker
- * Comp390
- * Login screen without database functionality. Enter button doesn't work.
- */
 
 import com.lostandfound.controller.ControllerFrame;
-import com.lostandfound.model.User;
 import com.lostandfound.services.UserService;
 
 import javax.swing.*;
 import java.awt.event.*;
 import java.awt.*;
 
-public class LoginUI extends JPanel implements ActionListener {
+public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
     private ControllerFrame controller;
     private UserService userService;
     private JButton loginButton;
@@ -94,9 +88,6 @@ public class LoginUI extends JPanel implements ActionListener {
         // Rest of the components
         add(usernameLabel, constraints(0, 1, 1, GridBagConstraints.NONE, 0, GridBagConstraints.LINE_END));
         add(passwordLabel, constraints(0, 2, 1, GridBagConstraints.NONE, 0, GridBagConstraints.LINE_END));
-
-
-
     }
 
     @Override
@@ -115,34 +106,23 @@ public class LoginUI extends JPanel implements ActionListener {
         String typedPassword = new String(passwordField.getPassword());
 
         // Authenticate users regardless of the data origin: file or database
-        User user = userService.login(username, typedPassword);
-        if (user != null) {
-            // reset the fields for when the user logs out
-            usernameField.setText("");
-            passwordField.setText("");
+        userService.login(username, typedPassword);
 
-            // this is where my BrowseListings page windows should open up
-            controller.showBrowsing();
+        // reset the fields for when the user logs out
+        usernameField.setText("");
+        passwordField.setText("");
 
+        // this is where my BrowseListings page windows should open up
+        controller.showBrowsing();
+    }
 
-           /* // Check if the user is an admin and inform browseListing of said status
-            if(user.getRole().equalsIgnoreCase("admin")){
-                controller.showBrowsing(user);
-            }else{
-                controller.showBrowsing(false);
-            }*/
-
-        } else {
-            // Alert the user of their mistake
-            feedbackLabel.setText("Username or password is incorrect!");
-            feedbackLabel.setBackground(Color.RED);
-            feedbackLabel.setOpaque(true);
-            feedbackTimer(3000);
-            passwordField.setText("");
-
-
-        }
-        // overwrite sensitive data
+    @Override
+    public void showError(String message) {
+        feedbackLabel.setText(message);
+        feedbackLabel.setBackground(Color.RED);
+        feedbackLabel.setOpaque(true);
+        feedbackTimer(3000);
+        passwordField.setText("");
     }
 
     /**
