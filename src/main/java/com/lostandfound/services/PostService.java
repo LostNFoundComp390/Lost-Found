@@ -1,8 +1,8 @@
 package com.lostandfound.services;
 
-import com.lostandfound.model.Post;
 import com.lostandfound.exception.AuthorizationException;
 import com.lostandfound.exception.ValidationException;
+import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
 import com.lostandfound.repo.PostRepository;
@@ -49,24 +49,26 @@ public class PostService {
         }
     }
 
-
-
     public void updateExpiredStatus(){
-
         postRepo.updateExpiredStatus();
-
     }
 
     public void updatePost(Post post){
-        requireAdmin();
+        User user = requireLoggedInUser();
         if (post == null) {
             throw new ValidationException("Post cannot be null.");
         }
+        requireOwnerOrAdmin(user, post);
         postRepo.updatePost(post);
     }
 
     public void deletePost(long postID){
-        requireAdmin();
+        User user = requireLoggedInUser();
+        Post post = postRepo.findById(postID);
+        if (post == null) {
+            throw new ValidationException("Post does not exist.");
+        }
+        requireOwnerOrAdmin(user, post);
         postRepo.deletePost(postID);
     }
 
@@ -78,9 +80,9 @@ public class PostService {
         return user;
     }
 
-    private void requireAdmin() {
-        if (!requireLoggedInUser().isAdmin()) {
-            throw new AuthorizationException("Admin privileges are required for this action.");
+    private void requireOwnerOrAdmin(User user, Post post) {
+        if (!user.isAdmin() && post.getOwnerID() != user.getUserID()) {
+            throw new AuthorizationException("You can only modify your own posts.");
         }
     }
 }

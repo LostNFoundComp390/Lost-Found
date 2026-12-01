@@ -41,6 +41,13 @@ class PostServiceTest {
         UserSession.getInstance().setCurrentUser(mockUser);
     }
 
+    private void loginAsUserWithId(int userId) {
+        User mockUser = mock(User.class);
+        when(mockUser.isAdmin()).thenReturn(false);
+        when(mockUser.getUserID()).thenReturn(userId);
+        UserSession.getInstance().setCurrentUser(mockUser);
+    }
+
     @Test
     void findAll_AsAdmin_CallsAdminRepoMethod() {
         loginAs(true);
@@ -75,7 +82,6 @@ class PostServiceTest {
 
         verifyNoInteractions(postRepo);
     }
-
 
     @Test
     void searchByKeyword_BlankAsAdmin_FallsBackToFindAll() {
@@ -129,7 +135,6 @@ class PostServiceTest {
         verify(postRepo, never()).searchByKeyword(anyString());
     }
 
-
     @Test
     void searchByLocation_BlankAsAdmin_FallsBackToFindAll() {
         loginAs(true);
@@ -182,7 +187,6 @@ class PostServiceTest {
         verify(postRepo, never()).searchByLocation(anyString());
     }
 
-
     @Test
     void updateExpiredStatus_DelegatesToRepo() {
         postService.updateExpiredStatus();
@@ -191,7 +195,7 @@ class PostServiceTest {
     }
 
     @Test
-    void updatePost_DelegatesToRepo() {
+    void updatePost_AsAdmin_DelegatesToRepo() {
         loginAs(true);
         Post post = mock(Post.class);
 
@@ -201,9 +205,34 @@ class PostServiceTest {
     }
 
     @Test
-    void deletePost_DelegatesToRepo() {
+    void updatePost_AsOwner_DelegatesToRepo() {
+        loginAsUserWithId(1);
+        Post post = mock(Post.class);
+        when(post.getOwnerID()).thenReturn(1);
+
+        postService.updatePost(post);
+
+        verify(postRepo, times(1)).updatePost(post);
+    }
+
+    @Test
+    void deletePost_AsAdmin_DelegatesToRepo() {
         loginAs(true);
         long postId = 42L;
+        when(postRepo.findById(postId)).thenReturn(mock(Post.class));
+
+        postService.deletePost(postId);
+
+        verify(postRepo, times(1)).deletePost(postId);
+    }
+
+    @Test
+    void deletePost_AsOwner_DelegatesToRepo() {
+        loginAsUserWithId(1);
+        long postId = 42L;
+        Post post = mock(Post.class);
+        when(post.getOwnerID()).thenReturn(1);
+        when(postRepo.findById(postId)).thenReturn(post);
 
         postService.deletePost(postId);
 
@@ -262,7 +291,6 @@ class PostServiceTest {
 
         List<Post> result = postService.searchByLocation(null);
 
-
         assertEquals(expected, result);
         verify(postRepo).findAll();
         verify(postRepo, never()).searchByLocation(any());
@@ -292,9 +320,10 @@ class PostServiceTest {
     }
 
     @Test
-    void updatePost_WhenNotAdmin_ThrowsAuthorizationException() {
-        loginAs(false);
+    void updatePost_WhenNotOwnerAndNotAdmin_ThrowsAuthorizationException() {
+        loginAsUserWithId(1);
         Post post = mock(Post.class);
+        when(post.getOwnerID()).thenReturn(2);
 
         assertThrows(AuthorizationException.class, () -> postService.updatePost(post));
 
@@ -303,7 +332,7 @@ class PostServiceTest {
 
     @Test
     void updatePost_NullPostAsAdmin_ThrowsValidationException() {
-        loginAs(true);
+        UserSession.getInstance().setCurrentUser(mock(User.class));
 
         assertThrows(ValidationException.class, () -> postService.updatePost(null));
 
@@ -320,11 +349,24 @@ class PostServiceTest {
     }
 
     @Test
-    void deletePost_WhenNotAdmin_ThrowsAuthorizationException() {
-        loginAs(false);
+    void deletePost_PostNotFound_ThrowsValidationException() {
+        UserSession.getInstance().setCurrentUser(mock(User.class));
+        when(postRepo.findById(42L)).thenReturn(null);
+
+        assertThrows(ValidationException.class, () -> postService.deletePost(42L));
+
+        verify(postRepo, never()).deletePost(anyLong());
+    }
+
+    @Test
+    void deletePost_WhenNotOwnerAndNotAdmin_ThrowsAuthorizationException() {
+        loginAsUserWithId(1);
+        Post post = mock(Post.class);
+        when(post.getOwnerID()).thenReturn(2);
+        when(postRepo.findById(42L)).thenReturn(post);
 
         assertThrows(AuthorizationException.class, () -> postService.deletePost(42L));
 
-        verifyNoInteractions(postRepo);
+        verify(postRepo, never()).deletePost(anyLong());
     }
 }

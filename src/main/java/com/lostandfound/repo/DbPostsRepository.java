@@ -81,7 +81,7 @@ public class DbPostsRepository implements PostRepository {
     public Post findById(long ID){
         // Initialization
         String sql = "SELECT * FROM Listings WHERE listing_id = ?";
-        Post post = new Post();
+        Post post = null;
 
         try (Connection conn = db.getConnection()) {
             PreparedStatement ps = conn.prepareStatement(sql);
