@@ -1,10 +1,10 @@
 package com.lostandfound.services;
 
 import com.lostandfound.model.Post;
+import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
 import com.lostandfound.repo.PostRepository;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public class PostService {
@@ -17,7 +17,7 @@ public class PostService {
         boolean isAdmin = UserSession.getInstance().getCurrentUser().isAdmin();
         return isAdmin
             ? postRepo.findAll()
-            : postRepo.findAllUser();
+            : postRepo.findAllForUser();
     }
 
     public List<Post> searchByKeyword(String keyword) {
@@ -25,11 +25,11 @@ public class PostService {
         if(keyword.isBlank()) {
             return isAdmin
                 ? postRepo.findAll()
-                : postRepo.findAllUser();
+                : postRepo.findAllForUser();
         }else{
             return isAdmin
                 ? postRepo.searchByKeyword(keyword)
-                : postRepo.searchByKeywordNonExpired(keyword);
+                : postRepo.searchByKeywordForUser(keyword);
         }
     }
 
@@ -38,11 +38,11 @@ public class PostService {
         if(location.isBlank()){
             return isAdmin
                     ? postRepo.findAll()
-                    : postRepo.findAllUser();
+                    : postRepo.findAllForUser();
         }else{
             return isAdmin
                     ? postRepo.searchByLocation(location)
-                    : postRepo.searchByLocationUser(location);
+                    : postRepo.searchByLocationForUser(location);
         }
     }
 
@@ -60,5 +60,15 @@ public class PostService {
 
     public void deletePost(long postID){
         postRepo.deletePost(postID);
+    }
+
+    public List<Post> search(String keyword, String category, String location) {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            throw new IllegalStateException("No logged-in user."); // or AuthorizationException
+        }
+
+        boolean isAdmin = currentUser.isAdmin();
+        return postRepo.search(keyword, category, location, isAdmin);
     }
 }
