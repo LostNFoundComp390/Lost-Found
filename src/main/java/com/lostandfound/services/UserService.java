@@ -62,7 +62,7 @@ public class UserService {
      * @throws ValidationException if any required field is blank or null
      * @throws DuplicateUserException if the user already exists
      */
-    void register(String role, String username, String password, String email) {
+   public void register(String role, String username, String password, String email) {
         if (isBlank(role) || isBlank(username) || isBlank(password) || isBlank(email)) {
             throw new ValidationException("All fields are required.");
         }
