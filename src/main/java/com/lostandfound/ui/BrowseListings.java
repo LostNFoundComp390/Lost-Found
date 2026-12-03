@@ -115,15 +115,14 @@ public class BrowseListings extends JPanel {
         listModel.add(bagsButton, constraints(0, 4, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
 
         // Add the location buttons
-        listModel.add(locations, constraints(0,5,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
-        listModel.add(dmfButton, constraints(0,6,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(rsuButton, constraints(0,7,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(huntButton, constraints(0,8,1,1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(crimButton, constraints(0,9,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(maxwellButton, constraints(0,10,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(locations, constraints(0,6,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
+        listModel.add(dmfButton, constraints(0,7,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(rsuButton, constraints(0,8,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(huntButton, constraints(0,9,1,1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(crimButton, constraints(0,10,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(maxwellButton, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(burnellButton, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(resetButton, constraints(0, 12, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-
 
         // Action Listener to switch panels
         logoutButton.addActionListener(event -> {
@@ -157,6 +156,9 @@ public class BrowseListings extends JPanel {
         });
         searchButton.addActionListener(event -> {
             makeSearch();
+        });
+        createPostButton.addActionListener(event-> {
+            newPost();
         });
 
 
@@ -424,5 +426,9 @@ public class BrowseListings extends JPanel {
     public void removePost(Post post) {
         allPosts.remove(post);
         makeSearch();
+    }
+
+    public void newPost(){
+        controls.createNewPost();
     }
 }

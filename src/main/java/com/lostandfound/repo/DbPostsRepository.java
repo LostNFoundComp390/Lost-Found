@@ -474,6 +474,7 @@ public class DbPostsRepository implements PostRepository {
     }
 
 
+
     public List<Claim> findClaims(long listingID) {
         // init return var
         List<Claim> claims = new ArrayList<>();

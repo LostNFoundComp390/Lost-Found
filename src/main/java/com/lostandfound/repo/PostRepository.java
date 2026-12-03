@@ -25,6 +25,14 @@ public interface PostRepository {
      */
     Post findById(long ID);
 
+    void updatePost(Post post);
+
+    void deletePost(long listingID);
+
+    List<Post> searchByKeywordForUser(String keyword);
+
+    List<Post> searchByKeyword(String keyword);
+
     /**
      * Searches the database for the requested category then returns a list of all the rows
      * @param category
@@ -32,14 +40,8 @@ public interface PostRepository {
      */
     List<Post> searchCategory(String category);
 
-    List<Post> searchByKeywordForUser(String keyword);
-    void updatePost(Post post);
-
-    void deletePost(long listingID);
-
-    List<Post> searchByKeyword(String keyword);
-
     List<Post> searchByLocationForUser(String location);
+
     List<Post> searchByLocation(String location);
 
     List<Post> findAllForUser();
