@@ -5,8 +5,6 @@ import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
-import com.lostandfound.repo.DbPostsRepository;
-import com.lostandfound.repo.PostRepository;
 import com.lostandfound.services.PostService;
 import com.lostandfound.services.ClaimService;
 import com.lostandfound.services.UserService;
@@ -30,20 +28,20 @@ import java.nio.file.StandardCopyOption;
 public class ControllerFrame extends JFrame {
     public final String login = "LOGIN";
     public final String browsing = "BROWSING";
-    private final ClaimService claimServ;
+    private final ClaimService claimService;
     private final PostService postService;
     private CardLayout cardLayout;
     private JPanel mainPanel;
     private BrowseListings browsingPanel;
     private LoginUI loginPanel;
 
+
     public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) throws IOException {
         // Initialization
         cardLayout = new CardLayout();
         mainPanel = new JPanel((cardLayout));
-        this.claimServ = claimServ;
+        this.claimService = claimServ;
         this.postService = postService;
-
 
         setTitle("Lost-Found");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -103,7 +101,7 @@ public class ControllerFrame extends JFrame {
 
         if (currentUser.isAdmin()) {
             // init the claims
-            List<Claim> claims = claimServ.getClaims(post);
+            List<Claim> claims = claimService.getClaims(post);
 
             // check if there are claims
             if (claims.isEmpty()) {
@@ -112,16 +110,16 @@ public class ControllerFrame extends JFrame {
             }
 
             // there must be claims, therefore deploy the radio button dialogue
-            ViewClaimants viewer = new ViewClaimants(post, claimServ);
+            ViewClaimants viewer = new ViewClaimants(post, claimService);
             viewer.showAdmin();
             return false;
         } else {
-            String feedback = claimServ.submitClaim(currentUser, post);
+            String feedback = claimService.submitClaim(currentUser, post);
             JOptionPane.showMessageDialog(this, feedback);
 
             // postComp needs a boolean to disable the button after a claim was submitted
             if (feedback.equalsIgnoreCase("claim submitted!") ||
-                    feedback.equalsIgnoreCase("You have already submitted a claim!")) {
+                feedback.equalsIgnoreCase("You have already submitted a claim!")) {
                 return true;
             }
         }
@@ -227,11 +225,11 @@ public class ControllerFrame extends JFrame {
         formPanel.add(descScroll);
 
         int result = JOptionPane.showConfirmDialog(
-                this,
-                formPanel,
-                "Edit Post",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
+            this,
+            formPanel,
+            "Edit Post",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
         );
 
         if (result == JOptionPane.OK_OPTION) {
@@ -288,11 +286,11 @@ public class ControllerFrame extends JFrame {
         }
 
         int confirm = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete \"" + post.getName() + "\"?",
-                "Delete Post",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
+            this,
+            "Are you sure you want to delete \"" + post.getName() + "\"?",
+            "Delete Post",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
         );
 
         if (confirm == JOptionPane.YES_OPTION) {
@@ -302,7 +300,7 @@ public class ControllerFrame extends JFrame {
         }
     }
 
-    public void createNewPost(){
+    public void createNewPost() {
         // init components
         JTextField nameField = new JTextField();
         JTextField locationField = new JTextField();
