@@ -1,8 +1,7 @@
+package com.lostandfound.model;
+
 import com.lostandfound.db.Database;
 import com.lostandfound.db.DatabaseInitializer;
-import com.lostandfound.model.Claim;
-import com.lostandfound.model.Post;
-import com.lostandfound.model.User;
 import com.lostandfound.repo.DbPostsRepository;
 
 
@@ -11,11 +10,9 @@ import java.sql.SQLException;
 import java.util.List;
 
 import com.lostandfound.repo.DbUserRepository;
-import com.lostandfound.repo.UserRepository;
 import com.lostandfound.services.ClaimService;
 import com.lostandfound.exception.AuthorizationException;
 import com.lostandfound.exception.ValidationException;
-import com.lostandfound.model.UserSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

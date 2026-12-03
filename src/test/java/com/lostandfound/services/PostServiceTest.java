@@ -58,19 +58,19 @@ class PostServiceTest {
 
         assertEquals(expected, result);
         verify(postRepo).findAll();
-        verify(postRepo, never()).findAllUser();
+        verify(postRepo, never()).findAllForUser();
     }
 
     @Test
     void findAll_AsRegularUser_CallsUserRepoMethod() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.findAllUser()).thenReturn(expected);
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
         List<Post> result = postService.findAll();
 
         assertEquals(expected, result);
-        verify(postRepo).findAllUser();
+        verify(postRepo).findAllForUser();
         verify(postRepo, never()).findAll();
     }
 
@@ -97,16 +97,16 @@ class PostServiceTest {
     }
 
     @Test
-    void searchByKeyword_BlankAsUser_FallsBackToFindAllUser() {
+    void searchByKeyword_BlankAsUser_FallsBackTofindAllForUser() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.findAllUser()).thenReturn(expected);
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
         List<Post> result = postService.searchByKeyword("");
 
         assertEquals(expected, result);
-        verify(postRepo).findAllUser();
-        verify(postRepo, never()).searchByKeywordUser(anyString());
+        verify(postRepo).findAllForUser();
+        verify(postRepo, never()).searchByKeywordForUser(anyString());
     }
 
     @Test
@@ -119,19 +119,19 @@ class PostServiceTest {
 
         assertEquals(expected, result);
         verify(postRepo).searchByKeyword("AirPods");
-        verify(postRepo, never()).searchByKeywordUser(anyString());
+        verify(postRepo, never()).searchByKeywordForUser(anyString());
     }
 
     @Test
     void searchByKeyword_ValidKeywordAsUser_CallsUserSearch() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.searchByKeywordUser("AirPods")).thenReturn(expected);
+        when(postRepo.searchByKeywordForUser("AirPods")).thenReturn(expected);
 
         List<Post> result = postService.searchByKeyword("AirPods");
 
         assertEquals(expected, result);
-        verify(postRepo).searchByKeywordUser("AirPods");
+        verify(postRepo).searchByKeywordForUser("AirPods");
         verify(postRepo, never()).searchByKeyword(anyString());
     }
 
@@ -149,16 +149,16 @@ class PostServiceTest {
     }
 
     @Test
-    void searchByLocation_BlankAsUser_FallsBackToFindAllUser() {
+    void searchByLocation_BlankAsUser_FallsBackTofindAllForUser() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.findAllUser()).thenReturn(expected);
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
         List<Post> result = postService.searchByLocation("");
 
         assertEquals(expected, result);
-        verify(postRepo).findAllUser();
-        verify(postRepo, never()).searchByLocationUser(anyString());
+        verify(postRepo).findAllForUser();
+        verify(postRepo, never()).searchByLocationForUser(anyString());
     }
 
     @Test
@@ -171,19 +171,19 @@ class PostServiceTest {
 
         assertEquals(expected, result);
         verify(postRepo).searchByLocation("Burnell");
-        verify(postRepo, never()).searchByLocationUser(anyString());
+        verify(postRepo, never()).searchByLocationForUser(anyString());
     }
 
     @Test
     void searchByLocation_ValidLocationAsUser_CallsUserSearch() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.searchByLocationUser("Burnell")).thenReturn(expected);
+        when(postRepo.searchByLocationForUser("Burnell")).thenReturn(expected);
 
         List<Post> result = postService.searchByLocation("Burnell");
 
         assertEquals(expected, result);
-        verify(postRepo).searchByLocationUser("Burnell");
+        verify(postRepo).searchByLocationForUser("Burnell");
         verify(postRepo, never()).searchByLocation(anyString());
     }
 
@@ -271,16 +271,16 @@ class PostServiceTest {
     }
 
     @Test
-    void searchByKeyword_NullAsUser_FallsBackToFindAllUser() {
+    void searchByKeyword_NullAsUser_FallsBackTofindAllForUser() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.findAllUser()).thenReturn(expected);
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
         List<Post> result = postService.searchByKeyword(null);
 
         assertEquals(expected, result);
-        verify(postRepo).findAllUser();
-        verify(postRepo, never()).searchByKeywordUser(any());
+        verify(postRepo).findAllForUser();
+        verify(postRepo, never()).searchByKeywordForUser(any());
     }
 
     @Test
@@ -297,16 +297,16 @@ class PostServiceTest {
     }
 
     @Test
-    void searchByLocation_NullAsUser_FallsBackToFindAllUser() {
+    void searchByLocation_NullAsUser_FallsBackTofindAllForUser() {
         loginAs(false);
         List<Post> expected = List.of(mock(Post.class));
-        when(postRepo.findAllUser()).thenReturn(expected);
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
         List<Post> result = postService.searchByLocation(null);
 
         assertEquals(expected, result);
-        verify(postRepo).findAllUser();
-        verify(postRepo, never()).searchByLocationUser(any());
+        verify(postRepo).findAllForUser();
+        verify(postRepo, never()).searchByLocationForUser(any());
     }
 
     @Test
