@@ -161,8 +161,9 @@ public class DbPostsRepository implements PostRepository {
         List<String> params = new ArrayList<>();
 
         if (!isAdmin) {
-            sql.append("AND is_expired = 0 AND status <> 'claimed'");
+            sql.append(" AND is_expired = 0 AND status <> 'claimed'");
         }
+
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (LOWER(product_name) LIKE ? OR LOWER(description) LIKE ?)");
             String pattern = "%" + keyword.trim().toLowerCase() + "%";
@@ -176,8 +177,12 @@ public class DbPostsRepository implements PostRepository {
         }
 
         if (location != null && !location.isBlank()) {
-            sql.append(" AND LOWER(location) LIKE ?");
-            params.add("%" + location.trim().toLowerCase() + "%");
+            if (location.trim().equalsIgnoreCase("Misc")) {
+                sql.append(" AND (LOWER(location) = 'misc' OR LOWER(category) = 'misc')");
+            } else {
+                sql.append(" AND LOWER(location) LIKE ?");
+                params.add("%" + location.trim().toLowerCase() + "%");
+            }
         }
 
         List<Post> results = new ArrayList<>();
@@ -356,6 +361,7 @@ public class DbPostsRepository implements PostRepository {
         // send back up the array
         return posts;
     }
+
 
     // Helper method for turning rows into a Post
     private Post rowToPost(ResultSet rs) throws SQLException {
