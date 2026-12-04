@@ -1,6 +1,7 @@
 package com.lostandfound.repo;
 
 import com.lostandfound.db.Database;
+import com.lostandfound.exception.DataAccessException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 
@@ -72,7 +73,7 @@ public class DbPostsRepository implements PostRepository {
             }
             throw new SQLException("SEEK HELP");
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -81,7 +82,7 @@ public class DbPostsRepository implements PostRepository {
     public Post findById(long ID) {
         // Initialization
         String sql = "SELECT * FROM Listings WHERE listing_id = ?";
-        Post post = new Post();
+        Post post = null;
 
         try (Connection conn = db.getConnection()) {
             PreparedStatement ps = conn.prepareStatement(sql);
@@ -92,7 +93,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
         return post;
     }
@@ -113,7 +114,7 @@ public class DbPostsRepository implements PostRepository {
                 posts.add(rowToPost(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving posts", e);
+            throw new DataAccessException("Error retrieving posts", e);
         }
         return posts;
     }
@@ -133,7 +134,7 @@ public class DbPostsRepository implements PostRepository {
                 posts.add(rowToPost(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving non-expired posts", e);
+            throw new DataAccessException("Error retrieving non-expired posts", e);
         }
 
         return posts;
@@ -151,7 +152,7 @@ public class DbPostsRepository implements PostRepository {
             ps.executeUpdate();
 
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to update expired post status", e);
+            throw new DataAccessException("Failed to update expired post status", e);
         }
     }
 
@@ -219,7 +220,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
         return posts;
     }
@@ -250,7 +251,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error searching posts by keyword", e);
+            throw new DataAccessException("Error searching posts by keyword", e);
         }
         return posts;
 
@@ -287,7 +288,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error searching non-expired posts by keyword", e);
+            throw new DataAccessException("Error searching non-expired posts by keyword", e);
         }
         return posts;
 
@@ -320,7 +321,7 @@ public class DbPostsRepository implements PostRepository {
             }
 
         } catch (SQLException e) {
-            throw new RuntimeException("Error searching posts by location", e);
+            throw new DataAccessException("Error searching posts by location", e);
         }
 
         // send back up the array
@@ -355,7 +356,7 @@ public class DbPostsRepository implements PostRepository {
             }
 
         } catch (SQLException e) {
-            throw new RuntimeException("Error searching non-expired and unclaimed posts by location", e);
+            throw new DataAccessException("Error searching non-expired and unclaimed posts by location", e);
         }
 
         // send back up the array
@@ -401,7 +402,7 @@ public class DbPostsRepository implements PostRepository {
             ps.executeUpdate();
 
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -431,7 +432,7 @@ public class DbPostsRepository implements PostRepository {
 
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -444,7 +445,7 @@ public class DbPostsRepository implements PostRepository {
             ps.setLong(1, listingId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -475,7 +476,7 @@ public class DbPostsRepository implements PostRepository {
                 return false;
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -523,7 +524,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
 
         return claims;
@@ -546,7 +547,7 @@ public class DbPostsRepository implements PostRepository {
             // update the db
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 
@@ -564,7 +565,7 @@ public class DbPostsRepository implements PostRepository {
             // delete the row
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DataAccessException(e);
         }
     }
 }

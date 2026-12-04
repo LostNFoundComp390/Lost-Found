@@ -11,6 +11,7 @@ import com.lostandfound.services.ClaimService;
 import com.lostandfound.services.PostService;
 import com.lostandfound.services.UserService;
 import com.lostandfound.controller.ControllerFrame;
+import com.lostandfound.ui.GlobalErrorHandler;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,6 +19,7 @@ import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) {
+        Toolkit.getDefaultToolkit().getSystemEventQueue().push(new GlobalErrorHandler());
         // Using invoke later because swing is thread unsafe
         setFont();
         FlatDarculaLaf.setup();
@@ -35,15 +37,10 @@ public class Main {
 
                 postService.updateExpiredStatus();
 
-                try {
-                    new ControllerFrame(userService, postService, claimService);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+                new ControllerFrame(userService, postService, claimService);
             } catch (Exception e) {
                 // Send error back errors if failed, do not continue if DB cannot load
                 e.printStackTrace();
-                return;
             }
 
         });
