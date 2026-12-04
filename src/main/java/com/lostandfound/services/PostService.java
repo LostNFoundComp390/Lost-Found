@@ -15,15 +15,24 @@ public class PostService {
         this.postRepo = postRepo;
     }
 
+    /**
+     * Allows guests to use search methods while being redirected to
+     * login page for other stuff such as claiming posts.
+     */
+    private boolean isAdmin() {
+        User user = UserSession.getInstance().getCurrentUser();
+        return user != null && user.isAdmin();
+    }
+
     public List<Post> findAll() {
-        boolean isAdmin = requireLoggedInUser().isAdmin();
+        boolean isAdmin = isAdmin();
         return isAdmin
             ? postRepo.findAll()
             : postRepo.findAllForUser();
     }
 
     public List<Post> searchByKeyword(String keyword) {
-        boolean isAdmin = requireLoggedInUser().isAdmin();
+        boolean isAdmin = isAdmin();
         if(keyword == null || keyword.isBlank()) {
             return isAdmin
                 ? postRepo.findAll()
@@ -36,7 +45,7 @@ public class PostService {
     }
 
     public List<Post> searchByLocation(String location){
-        boolean isAdmin = requireLoggedInUser().isAdmin();
+        boolean isAdmin = isAdmin();
         if(location == null || location.isBlank()){
             return isAdmin
                     ? postRepo.findAll()
@@ -86,12 +95,6 @@ public class PostService {
     }
 
     public List<Post> search(String keyword, String category, String location) {
-        User currentUser = UserSession.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            throw new AuthorizationException("No logged-in user.");
-        }
-
-        boolean isAdmin = currentUser.isAdmin();
-        return postRepo.search(keyword, category, location, isAdmin);
+        return postRepo.search(keyword, category, location, isAdmin());
     }
 }

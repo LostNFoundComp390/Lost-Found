@@ -162,7 +162,7 @@ public class DbPostsRepository implements PostRepository {
         List<String> params = new ArrayList<>();
 
         if (!isAdmin) {
-            sql.append("AND is_expired = 0 AND status <> 'claimed'");
+            sql.append(" AND is_expired = 0 AND status <> 'claimed'");
         }
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (LOWER(product_name) LIKE ? OR LOWER(description) LIKE ?)");
@@ -196,8 +196,7 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            // Todo: will return DataAccessException after global error handling
-            throw new RuntimeException("Error searching posts", e);
+            throw new DataAccessException("Error searching posts", e);
         }
         return results;
     }
@@ -473,7 +472,6 @@ public class DbPostsRepository implements PostRepository {
             throw new DataAccessException(e);
         }
     }
-
 
 
     public List<Claim> findClaims(long listingID) {

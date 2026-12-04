@@ -2,6 +2,7 @@ package com.lostandfound.controller;
 
 
 import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
@@ -37,11 +38,11 @@ public class ControllerFrame extends JFrame {
     private LoginUI loginPanel;
 
 
-    public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) {
+    public ControllerFrame(UserService userService, PostService postService, ClaimService claimService) {
         // Initialization
         cardLayout = new CardLayout();
         mainPanel = new JPanel((cardLayout));
-        this.claimService = claimServ;
+        this.claimService = claimService;
         this.postService = postService;
 
         setTitle("Lost-Found");
@@ -78,7 +79,9 @@ public class ControllerFrame extends JFrame {
         UserSession.getInstance().logout();
         // log out
         cardLayout.show(mainPanel, login);
-        pack();
+//        pack();
+        // fills the screen
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
     public void showBrowsing() {
@@ -90,6 +93,7 @@ public class ControllerFrame extends JFrame {
 
         // fills the screen
         setExtendedState(JFrame.MAXIMIZED_BOTH);
+
     }
 
     public boolean claimButton(Post post) {
@@ -124,11 +128,7 @@ public class ControllerFrame extends JFrame {
 
     public boolean canModifyPost(Post post) {
         User user = UserSession.getInstance().getCurrentUser();
-        if (user == null) {
-            throw new AuthorizationException("You MUST be logged in to perform this action!");
-        }
-
-        if (post == null) {
+        if (user == null || post == null) {
             return false;
         }
         return user.getUserID() == post.getOwnerID() || user.isAdmin();
