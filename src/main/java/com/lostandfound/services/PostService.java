@@ -94,4 +94,8 @@ public class PostService {
         boolean isAdmin = currentUser.isAdmin();
         return postRepo.search(keyword, category, location, isAdmin);
     }
+
+    public void createPost(Post post){
+        postRepo.save(post);
+    }
 }
