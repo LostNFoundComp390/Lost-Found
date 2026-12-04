@@ -2,6 +2,7 @@ package com.lostandfound.controller;
 
 
 import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
@@ -90,6 +91,7 @@ public class ControllerFrame extends JFrame {
 
         // fills the screen
         setExtendedState(JFrame.MAXIMIZED_BOTH);
+
     }
 
     public boolean claimButton(Post post) {

@@ -12,6 +12,7 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
     private UserService userService;
     private JButton loginButton;
     private JButton createAccountButton;
+    private JButton guestButton;
 
     private JLabel usernameLabel;
     private JLabel passwordLabel;
@@ -71,6 +72,9 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
         createAccountButton = new JButton("Create Account");
         createAccountButton.addActionListener(this);
 
+        guestButton = new JButton("Continue As Guest");
+        guestButton.addActionListener(this);
+
         // Start with a blank label that is visible but the bg is not opaque so the user can't see it
         // It still reserves space so that the window wont resize when the banner appears and disappears
         feedbackLabel = new JLabel(" ", SwingConstants.CENTER);
@@ -84,7 +88,7 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
         // Title, login button, and feedback label span both columns.
         add(titleLabel, constraints(0, 0, 2, GridBagConstraints.NONE, 0, GridBagConstraints.CENTER));
         add(loginButton, constraints(0, 3, 2, GridBagConstraints.NONE, 0, GridBagConstraints.CENTER));
-        add(createAccountButton, constraints(0, 5, 2, GridBagConstraints.NONE, 0, GridBagConstraints.CENTER));
+        add(createAndGuestPanel, constraints(0, 5, 2, GridBagConstraints.NONE, 0, GridBagConstraints.CENTER));
         add(feedbackLabel, constraints(0, 4, 2, GridBagConstraints.HORIZONTAL, 1, GridBagConstraints.CENTER));
 
         // The text fields consumes any extra horizontal space in their row

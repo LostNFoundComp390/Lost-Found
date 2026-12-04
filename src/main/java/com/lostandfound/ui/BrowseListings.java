@@ -3,6 +3,7 @@ package com.lostandfound.ui;
 // Browse listings page where users can browse their lost and found items
 
 import com.lostandfound.controller.ControllerFrame;
+import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
