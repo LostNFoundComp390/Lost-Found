@@ -350,6 +350,13 @@ public class BrowseListings extends JPanel {
 
         }
 
+        // just in case something has been missed along the way
+        // we do not want to apply font to the listings panel
+        applyFont(headerPanel);
+        applyFont(footerPanel);
+        applyFont(categoryPanel);
+        applyFont(addPostPanel);
+
         // update page
         listingsPanel.revalidate();
         listingsPanel.repaint();
@@ -436,8 +443,14 @@ public class BrowseListings extends JPanel {
         allPosts.remove(post);
         makeSearch();
     }
-
     public void newPost(){
         controls.createNewPost();
+    }
+
+    private void applyFont(Component c) {
+        c.setFont(myFont);
+        if (c instanceof Container cont) {
+            for (Component child : cont.getComponents()) applyFont(child);
+        }
     }
 }
