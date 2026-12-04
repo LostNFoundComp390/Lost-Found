@@ -30,6 +30,7 @@ import java.util.Objects;
 
 
 public class ControllerFrame extends JFrame {
+    private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
     public final String login = "LOGIN";
     public final String browsing = "BROWSING";
     private final ClaimService claimService;
@@ -38,6 +39,7 @@ public class ControllerFrame extends JFrame {
     private JPanel mainPanel;
     private BrowseListings browsingPanel;
     private LoginUI loginPanel;
+
 
 
     public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) throws IOException {
@@ -231,7 +233,7 @@ public class ControllerFrame extends JFrame {
 
         // Pre-filled form fields
         JTextField nameField = new JTextField(post.getName(), 20);
-        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags"};
+        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags","Misc"};
         JComboBox<String> categoryBox = new JComboBox<>(categories);
         categoryBox.setSelectedItem(post.getCategory());
 
@@ -264,6 +266,8 @@ public class ControllerFrame extends JFrame {
         formPanel.add(valueStatusField);
         formPanel.add(new JLabel("Description:"));
         formPanel.add(descScroll);
+
+        applyFont(formPanel);
 
         int result = JOptionPane.showConfirmDialog(
                 this,
@@ -341,7 +345,7 @@ public class ControllerFrame extends JFrame {
         JTextField expirationField = new JTextField();
         JTextField valueStatusField = new JTextField();
 
-        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags"};
+        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags", "Misc"};
         JComboBox<String> categoryBox = new JComboBox<>(categories);
 
         String[] validLocations = {"DMF","Crimson","Crim", "Hunt","RSU","Library", "Misc", "Max", "Maxwell"};
@@ -354,7 +358,7 @@ public class ControllerFrame extends JFrame {
 
 
         final File[] selectedImageFile = {null};
-        JPanel photoWrapper = buildImagePickerPanel(null, "Change Image...", selectedImageFile);
+        JPanel photoWrapper = buildImagePickerPanel(null, "Select Image...", selectedImageFile);
 
         JPanel formPanel = new JPanel(new GridLayout(0, 2, 8, 8));
         formPanel.add(new JLabel("Item name: "));
@@ -371,6 +375,8 @@ public class ControllerFrame extends JFrame {
         formPanel.add(valueStatusField);
         formPanel.add(new JLabel("Description: "));
         formPanel.add(descScroll);
+
+        applyFont(formPanel);
 
         while (true) {
             int result = JOptionPane.showConfirmDialog(this,
@@ -429,6 +435,13 @@ public class ControllerFrame extends JFrame {
             browsingPanel.refreshPosts();
             JOptionPane.showMessageDialog(this, "Post Created!");
             break;
+        }
+    }
+
+    private void applyFont(Component c) {
+        c.setFont(myFont);
+        if (c instanceof Container cont) {
+            for (Component child : cont.getComponents()) applyFont(child);
         }
     }
 }
