@@ -1,6 +1,7 @@
 package com.lostandfound.controller;
 
 
+import com.lostandfound.exception.AuthorizationException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
@@ -36,7 +37,7 @@ public class ControllerFrame extends JFrame {
     private LoginUI loginPanel;
 
 
-    public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) throws IOException {
+    public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) {
         // Initialization
         cardLayout = new CardLayout();
         mainPanel = new JPanel((cardLayout));
@@ -95,43 +96,39 @@ public class ControllerFrame extends JFrame {
         User currentUser = UserSession.getInstance().getCurrentUser();
 
         if (currentUser == null) {
-            JOptionPane.showMessageDialog(this, "You MUST be logged in to perform this action!");
-            return false;
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
         }
 
         if (currentUser.isAdmin()) {
-            // init the claims
             List<Claim> claims = claimService.getClaims(post);
 
-            // check if there are claims
             if (claims.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "There are no claims to view!");
                 return false;
             }
 
-            // there must be claims, therefore deploy the radio button dialogue
             ViewClaimants viewer = new ViewClaimants(post, claimService);
             viewer.showAdmin();
             return false;
         } else {
-            String feedback = claimService.submitClaim(currentUser, post);
-            JOptionPane.showMessageDialog(this, feedback);
+            boolean created = claimService.submitClaim(currentUser, post);
+            JOptionPane.showMessageDialog(
+                this,
+                created ? "Claim submitted!" : "You have already submitted a claim!"
+            );
 
             // postComp needs a boolean to disable the button after a claim was submitted
-            if (feedback.equalsIgnoreCase("claim submitted!") ||
-                feedback.equalsIgnoreCase("You have already submitted a claim!")) {
-                return true;
-            }
+            return true;
         }
-
-        // this allows users to click submit claim again if their claim failed and allows admins to always do view claimants
-        return false;
     }
-
 
     public boolean canModifyPost(Post post) {
         User user = UserSession.getInstance().getCurrentUser();
-        if (user == null || post == null) {
+        if (user == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
+
+        if (post == null) {
             return false;
         }
         return user.getUserID() == post.getOwnerID() || user.isAdmin();
