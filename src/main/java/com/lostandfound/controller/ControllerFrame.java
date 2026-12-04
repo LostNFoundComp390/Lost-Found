@@ -38,11 +38,11 @@ public class ControllerFrame extends JFrame {
     private LoginUI loginPanel;
 
 
-    public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) {
+    public ControllerFrame(UserService userService, PostService postService, ClaimService claimService) {
         // Initialization
         cardLayout = new CardLayout();
         mainPanel = new JPanel((cardLayout));
-        this.claimService = claimServ;
+        this.claimService = claimService;
         this.postService = postService;
 
         setTitle("Lost-Found");
@@ -134,6 +134,88 @@ public class ControllerFrame extends JFrame {
         return user.getUserID() == post.getOwnerID() || user.isAdmin();
     }
 
+    /**
+     * Reusable UI component for selecting an image file and displaying a thumbnail preview.
+     *
+     * @param existingPhotoPath Existing filename (for Edit Post) or null (for Create Post)
+     * @param buttonLabel       Button text (e.g., "Select Image..." or "Change Image...")
+     * @param selectedFileOut   Single-element File array that receives the chosen File
+     * @return JPanel containing the thumbnail preview, filename field, and browse button
+     */
+    public JPanel buildImagePickerPanel(String existingPhotoPath, String buttonLabel, final File[] selectedFileOut) {
+        JTextField photoField = new JTextField(existingPhotoPath != null ? existingPhotoPath : "", 14);
+        photoField.setEditable(false);
+
+        JButton browseImageBtn = new JButton(buttonLabel);
+        JLabel imagePreview = new JLabel();
+        imagePreview.setPreferredSize(new Dimension(80, 80));
+        imagePreview.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        imagePreview.setHorizontalAlignment(SwingConstants.CENTER);
+
+        // Load current image thumbnail if one already exists
+        if (existingPhotoPath != null && !existingPhotoPath.trim().isEmpty()) {
+            String firstPhoto = existingPhotoPath.split(",")[0].trim();
+            File existingFile = new File("images/" + firstPhoto);
+            if (existingFile.exists()) {
+                Image scaled = new ImageIcon(existingFile.getAbsolutePath())
+                        .getImage()
+                        .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+                imagePreview.setIcon(new ImageIcon(scaled));
+            }
+        }
+
+        browseImageBtn.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Select Item Image");
+            chooser.setFileFilter(new FileNameExtensionFilter("Image Files (JPG, PNG, GIF)", "jpg", "jpeg", "png", "gif"));
+
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                selectedFileOut[0] = chooser.getSelectedFile();
+                photoField.setText(selectedFileOut[0].getName());
+
+                Image scaled = new ImageIcon(selectedFileOut[0].getAbsolutePath())
+                        .getImage()
+                        .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+                imagePreview.setIcon(new ImageIcon(scaled));
+            }
+        });
+
+        JPanel photoControlPanel = new JPanel(new BorderLayout(5, 5));
+        photoControlPanel.add(photoField, BorderLayout.CENTER);
+        photoControlPanel.add(browseImageBtn, BorderLayout.EAST);
+
+        JPanel photoWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        photoWrapper.add(imagePreview);
+        photoWrapper.add(photoControlPanel);
+
+        return photoWrapper;
+    }
+
+    /**
+     * Copies a newly selected image into the local "images/" folder with a unique timestamp prefix.
+     *
+     * @param selectedFile  The File chosen by the user (null if no new file was picked)
+     * @param fallbackPhoto Existing photo filename to retain if selectedFile is null (or null for new posts)
+     * @return The saved unique filename, or fallbackPhoto if no new file was selected
+     * @throws IOException If copying the file fails
+     */
+    public String savePostImage(File selectedFile, String fallbackPhoto) throws IOException {
+        if (selectedFile == null) {
+            return fallbackPhoto;
+        }
+
+        File imagesDir = new File("images");
+        if (!imagesDir.exists()) {
+            imagesDir.mkdirs();
+        }
+
+        String uniqueFileName = System.currentTimeMillis() + "_" + selectedFile.getName();
+        Path destination = Paths.get(imagesDir.getAbsolutePath(), uniqueFileName);
+        Files.copy(selectedFile.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
+
+        return uniqueFileName;
+    }
+
     public void editPost(Post post) {
         if (!canModifyPost(post)) {
             JOptionPane.showMessageDialog(this, "You can only edit your own posts.");
@@ -156,53 +238,8 @@ public class ControllerFrame extends JFrame {
         descArea.setWrapStyleWord(true);
         JScrollPane descScroll = new JScrollPane(descArea);
 
-        // Image picker & preview setup
-        JTextField photoField = new JTextField(post.getPhoto() != null ? post.getPhoto() : "", 14);
-        photoField.setEditable(false);
-        JButton browseImageBtn = new JButton("Change Image...");
-        JLabel imagePreview = new JLabel();
-        imagePreview.setPreferredSize(new Dimension(40, 40));
-        imagePreview.setBorder(BorderFactory.createLineBorder(Color.GRAY));
-        imagePreview.setHorizontalAlignment(SwingConstants.CENTER);
-
-        // Load current image if one exists
-        if (post.getPhoto() != null && !post.getPhoto().trim().isEmpty()) {
-            String firstPhoto = post.getPhoto().split(",")[0].trim();
-            File existingFile = new File("images/" + firstPhoto);
-            if (existingFile.exists()) {
-                Image scaled = new ImageIcon(existingFile.getAbsolutePath()).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH);
-                imagePreview.setIcon(new ImageIcon(scaled));
-            }
-        }
-
-        // Track newly selected file (null if manager keeps existing photo)
         final File[] selectedImageFile = {null};
-
-        browseImageBtn.addActionListener(e -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle("Select Item Image");
-            chooser.setFileFilter(new FileNameExtensionFilter("Image Files )JPG, PNG, GIF)", "jpg", "jpeg", "png", "gif"));
-
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                selectedImageFile[0] = chooser.getSelectedFile();
-                photoField.setText(selectedImageFile[0].getName());
-
-                // Update Preview Thumbnail
-                Image scaled = new ImageIcon(selectedImageFile[0].getAbsolutePath()).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH);
-                imagePreview.setIcon(new ImageIcon(scaled));
-
-            }
-
-        });
-
-        JPanel photoControlPanel = new JPanel(new BorderLayout(5, 5));
-        photoControlPanel.add(photoField, BorderLayout.CENTER);
-        photoControlPanel.add(browseImageBtn, BorderLayout.EAST);
-
-        JPanel photoWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        photoWrapper.add(imagePreview);
-        photoWrapper.add(photoControlPanel);
-
+        JPanel photoWrapper = buildImagePickerPanel(post.getPhoto(), "Change Image...", selectedImageFile);
 
         // Layout the dialog form
         JPanel formPanel = new JPanel(new GridLayout(0, 2, 8, 8));
@@ -240,24 +277,12 @@ public class ControllerFrame extends JFrame {
                 return;
             }
 
-            // If a new image was picked, copy it into the "images/" folder
-            String finalPhotoName = post.getPhoto();
-            if (selectedImageFile[0] != null) {
-                try {
-                    File imagesDir = new File("images");
-                    if (!imagesDir.exists()) {
-                        imagesDir.mkdirs();
-                    }
-                    // Prefix with timestamp so identically named files don't overwrite eachother
-                    String uniqueFileName = System.currentTimeMillis() + "_" + selectedImageFile[0].getName();
-                    Path destination = Paths.get(imagesDir.getAbsolutePath(), uniqueFileName);
-                    Files.copy(selectedImageFile[0].toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-
-                    finalPhotoName = uniqueFileName;
-                } catch (IOException ex) {
-                    JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
+            String finalPhotoName;
+            try {
+                finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
+                return;
             }
 
             // Update the Post object in memory
@@ -313,6 +338,4 @@ public class ControllerFrame extends JFrame {
         photoField.setEditable(false);
         JButton browseImgBtn = new JButton("Set Image");
     }
-
-
 }
