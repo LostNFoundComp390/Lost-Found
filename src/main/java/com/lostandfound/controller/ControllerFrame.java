@@ -79,7 +79,9 @@ public class ControllerFrame extends JFrame {
         UserSession.getInstance().logout();
         // log out
         cardLayout.show(mainPanel, login);
-        pack();
+//        pack();
+        // fills the screen
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
     public void showBrowsing() {
@@ -126,11 +128,7 @@ public class ControllerFrame extends JFrame {
 
     public boolean canModifyPost(Post post) {
         User user = UserSession.getInstance().getCurrentUser();
-        if (user == null) {
-            throw new AuthorizationException("You MUST be logged in to perform this action!");
-        }
-
-        if (post == null) {
+        if (user == null || post == null) {
             return false;
         }
         return user.getUserID() == post.getOwnerID() || user.isAdmin();

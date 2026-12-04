@@ -22,8 +22,7 @@ import java.awt.event.MouseEvent;
 
  * <h2>Exception Routing</h2>
  * <ul>
- *   <li>{@link AuthorizationException} — routes to {@link ErrorDisplay} if present, otherwise
- *       prompts the user to go to {@link ControllerFrame#showLogin()} or continue browsing (guest mode).</li>
+ *   <li>{@link AuthorizationException} — prompts the user to go to {@link ControllerFrame#showLogin()} or continue browsing (guest mode).</li>
  *   <li>{@link AppException} — routes to an ancestor {@link ErrorDisplay} if present, otherwise shows a {@link JOptionPane}.</li>
  *   <li>{@link DataAccessException} and unexpected {@link Exception} — logs the stack trace and shows a generic dialog.</li>
  * </ul>
@@ -62,16 +61,9 @@ public class GlobalErrorHandler extends EventQueue {
     }
 
     /**
-     * Routes authorization errors to an {@link ErrorDisplay} if present; otherwise
-     * lets the user choose between logging in or continuing as a guest.
+     * Prompts the user to choose between logging in or continuing as a guest.
      */
     private void handleAuthorizationError(AWTEvent event, String message) {
-        ErrorDisplay display = findErrorDisplay(event);
-        if (display != null) {
-            display.showError(message);
-            return;
-        }
-
         Object[] options = {"Go to Login", "Continue Browsing"};
         int choice = JOptionPane.showOptionDialog(
             findWindow(event),

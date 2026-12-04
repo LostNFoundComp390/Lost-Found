@@ -1,6 +1,8 @@
 package com.lostandfound.ui;
 
 import com.lostandfound.controller.ControllerFrame;
+import com.lostandfound.model.User;
+import com.lostandfound.model.UserSession;
 import com.lostandfound.services.UserService;
 
 import javax.swing.*;
@@ -63,8 +65,11 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
 
         usernameLabel = new JLabel("Username: ");
         usernameField = new JTextField(25);
+//        usernameField.putClientProperty("JTextField.placeholderText", "Enter your username");
+
         passwordLabel = new JLabel("Password: ");
         passwordField = new JPasswordField(25);
+//        passwordField.putClientProperty("JTextField.placeholderText", "Enter your password");
 
         loginButton = new JButton("Log In");
         loginButton.addActionListener(this);
@@ -84,6 +89,10 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
         accountCreated = new JLabel("Account Created!/n Please login.");
         accountCreated.setForeground(Color.WHITE);
         accountCreated.setOpaque(false);
+
+        JPanel createAndGuestPanel = new JPanel(new FlowLayout());
+        createAndGuestPanel.add(createAccountButton);
+        createAndGuestPanel.add(guestButton);
 
         // Title, login button, and feedback label span both columns.
         add(titleLabel, constraints(0, 0, 2, GridBagConstraints.NONE, 0, GridBagConstraints.CENTER));
@@ -109,6 +118,11 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
             return;
         }
 
+        if (e.getSource() == guestButton){
+            setupGuest();
+            controller.showBrowsing();
+            return;
+        }
         String username = usernameField.getText();
 
         // grab the password. But since it's swings password field it returns as an array of chars
@@ -124,6 +138,10 @@ public class LoginUI extends JPanel implements ActionListener, ErrorDisplay {
 
         // this is where my BrowseListings page windows should open up
         controller.showBrowsing();
+    }
+
+    private void setupGuest() {
+        UserSession.getInstance().logout();
     }
 
     @Override

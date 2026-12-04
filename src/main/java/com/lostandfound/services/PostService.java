@@ -95,12 +95,6 @@ public class PostService {
     }
 
     public List<Post> search(String keyword, String category, String location) {
-        User currentUser = UserSession.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            throw new AuthorizationException("No logged-in user.");
-        }
-
-        boolean isAdmin = currentUser.isAdmin();
-        return postRepo.search(keyword, category, location, isAdmin);
+        return postRepo.search(keyword, category, location, isAdmin());
     }
 }
