@@ -96,9 +96,9 @@ public class PostComponent extends JPanel {
         descriptionContainer.add(buttonsContainer,constraints(0,2,1,0,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
 
         // contain the object name and the category next to each other
-        headerContainer.add(nameLabel, constraints(0,0,1,0,GridBagConstraints.NONE, GridBagConstraints.LINE_START));
-        // headerContainer.add(postedDate, constraints(1,0,1,1,GridBagConstraints.NONE, GridBagConstraints.LINE_START));
-        headerContainer.add(expirationDate, constraints(2,0,1,1,GridBagConstraints.HORIZONTAL, GridBagConstraints.LINE_START));
+        headerContainer.add(nameLabel, constraints(0,0,2,0,GridBagConstraints.NONE, GridBagConstraints.CENTER));
+        headerContainer.add(postedDate, constraints(0,1,1,1,GridBagConstraints.NONE, GridBagConstraints.LINE_START));
+        headerContainer.add(expirationDate, constraints(1,1,1,1,GridBagConstraints.HORIZONTAL, GridBagConstraints.LINE_START));
 
 
         // The description area setup
