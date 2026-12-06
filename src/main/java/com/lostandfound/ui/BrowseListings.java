@@ -26,6 +26,7 @@ public class BrowseListings extends JPanel {
     private final JPanel footerPanel;
     private final JPanel addPostPanel;
 
+
     private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
     private final JScrollPane scrollPane;
 
@@ -56,6 +57,14 @@ public class BrowseListings extends JPanel {
     private String currentCategory;
     private String currentKeyword;
     private String currentLocation;
+
+    private final JPanel managerTabPanel;
+    private final JButton allTabButton;
+    private final JButton unclaimedTabButton;
+    private final JButton claimedTabButton;
+    private final JButton expiredTabButton;
+    private final JButton deletedTabButton;
+    private String currentStatusFilter = "ALL";
 
 
     // Turning BrowseListings into a panel to work with controller Frame
@@ -107,6 +116,25 @@ public class BrowseListings extends JPanel {
         burnellButton = new JButton("Burnell Hall");
 
         logoutButton = new JButton("Log Out");
+
+        managerTabPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 5));
+        allTabButton = new JButton("All Posts");
+        unclaimedTabButton = new JButton("Unclaimed");
+        claimedTabButton = new JButton("Claimed");
+        expiredTabButton = new JButton("Expired");
+        deletedTabButton = new JButton("Deleted");
+
+        managerTabPanel.add(allTabButton);
+        managerTabPanel.add(unclaimedTabButton);
+        managerTabPanel.add(claimedTabButton);
+        managerTabPanel.add(expiredTabButton);
+        managerTabPanel.add(deletedTabButton);
+
+        allTabButton.addActionListener(e -> selectStatusTab("ALL"));
+        unclaimedTabButton.addActionListener(e -> selectStatusTab("UNCLAIMED"));
+        claimedTabButton.addActionListener(e -> selectStatusTab("CLAIMED"));
+        expiredTabButton.addActionListener(e -> selectStatusTab("EXPIRED"));
+        deletedTabButton.addActionListener(e -> selectStatusTab("DELETED"));
 
         // Add the category buttons
         listModel.add(categories, constraints(0,0,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
@@ -218,30 +246,38 @@ public class BrowseListings extends JPanel {
         // add(searchPanel, BorderLayout.WEST);
         // add(footerPanel, BorderLayout.SOUTH);
 
-        // Add the header to the top row
-        // Header panel should be wide and be at the top of the page
-        add(headerPanel, constraints(0,0,3,1,0,GridBagConstraints.HORIZONTAL, GridBagConstraints.NORTH));
+        // Row 0: Header
+        add(headerPanel, constraints(0, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL, GridBagConstraints.NORTH));
 
-        // Add the search panel to the left area
-        // Search panel should be long and be at the left of the page
-        add(categoryPanel, constraints(0,1,1,0,0,GridBagConstraints.NONE, GridBagConstraints.NORTHWEST));
+        // Row 1: Manager Status Tabs (above the listings grid)
+        add(managerTabPanel, constraints(1, 1, 2, 1, 0, GridBagConstraints.HORIZONTAL, GridBagConstraints.WEST));
 
-        // Add the scroll pane below the header (includes the posts)
-        // Should be long and wide
-        // Should be in the center of the page
-        // Must leave room for the footer panel
-        // BOTH means it can expand in both directions
-        add(scrollPane, constraints(1,1,2,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
+        // Row 1–2 Left: Category & Location Sidebar
+        GridBagConstraints sidebarGbc = constraints(0, 1, 1, 0, 0, GridBagConstraints.NONE, GridBagConstraints.NORTHWEST);
+        sidebarGbc.gridheight = 2;
+        add(categoryPanel, sidebarGbc);
 
-        // Add the footer panel to the bottom
-        // Should be wide
-        // Should be at the bottom of the page
-        add(footerPanel, constraints(0,2,3,1,0,GridBagConstraints.BOTH,GridBagConstraints.SOUTH));
+        // Row 2 Center: ScrollPane
+        add(scrollPane, constraints(1, 2, 2, 1, 1, GridBagConstraints.BOTH, GridBagConstraints.CENTER));
+
+        // Row 3 Bottom: Footer
+        add(footerPanel, constraints(0, 3, 3, 1, 0, GridBagConstraints.BOTH, GridBagConstraints.SOUTH));
 
         // Fonts
         logoutButton.setFont(myFont);
         miscButton.setFont(myFont);
         logoutButton.setFont(myFont.deriveFont(Font.BOLD));
+
+    }
+    private void selectStatusTab(String statusFilter) {
+        this.currentStatusFilter = statusFilter;
+        updateFilterButtonStyles();
+        setButtonActive(allTabButton, "ALL".equalsIgnoreCase(currentStatusFilter));
+        setButtonActive(unclaimedTabButton, "UNCLAIMED".equalsIgnoreCase(currentStatusFilter));
+        setButtonActive(claimedTabButton, "CLAIMED".equalsIgnoreCase(currentStatusFilter));
+        setButtonActive(expiredTabButton, "EXPIRED".equalsIgnoreCase(currentStatusFilter));
+        setButtonActive(deletedTabButton, "DELETED".equalsIgnoreCase(currentStatusFilter));
+        makeSearch();
 
     }
 
@@ -269,6 +305,7 @@ public class BrowseListings extends JPanel {
         currentCategory = null;
         currentLocation = null;
         currentKeyword = null;
+        currentStatusFilter = "ALL";
         searchField.setText("");
         updateFilterButtonStyles();
         makeSearch();
@@ -276,7 +313,7 @@ public class BrowseListings extends JPanel {
 
     private void makeSearch() {
         currentKeyword = searchField.getText();
-        setPosts(postService.search(currentKeyword, currentCategory, currentLocation));
+        setPosts(postService.search(currentKeyword, currentCategory, currentLocation, currentStatusFilter));
     }
 
     private void updateFilterButtonStyles() {
@@ -356,6 +393,7 @@ public class BrowseListings extends JPanel {
         applyFont(footerPanel);
         applyFont(categoryPanel);
         applyFont(addPostPanel);
+        applyFont(managerTabPanel);
 
         // update page
         listingsPanel.revalidate();
@@ -391,8 +429,11 @@ public class BrowseListings extends JPanel {
      * We add the posts only after the user has logged in
      */
     public void loadPosts() {
-        this.allPosts = postService.findAll();
-        setPosts(allPosts);
+        this.currentStatusFilter = "ALL";
+        updateFilterButtonStyles();
+        makeSearch();
+        //this.allPosts = postService.findAll();
+        //setPosts(allPosts);
     }
 
     /**
@@ -403,9 +444,11 @@ public class BrowseListings extends JPanel {
 
         boolean isAdmin = (user != null && user.isAdmin());
         addPostPanel.setVisible(isAdmin);
+        managerTabPanel.setVisible(isAdmin);
 
         headerPanel.revalidate();
         headerPanel.repaint();
+
 
         this.revalidate();
         this.repaint();
@@ -424,6 +467,7 @@ public class BrowseListings extends JPanel {
 
         // build or rebuild depending on the user role
         addPostPanel.setVisible(user.isAdmin());
+        managerTabPanel.setVisible(user.isAdmin());
 
         headerPanel.revalidate();
         headerPanel.repaint();
@@ -440,7 +484,9 @@ public class BrowseListings extends JPanel {
         makeSearch();
     }
     public void removePost(Post post) {
-        allPosts.remove(post);
+        if (allPosts != null) {
+            allPosts.remove(post);
+        }
         makeSearch();
     }
     public void newPost(){

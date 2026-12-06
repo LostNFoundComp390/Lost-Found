@@ -331,6 +331,29 @@ public class ControllerFrame extends JFrame {
         }
     }
 
+    public void restorePost(Post post) {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null || !currentUser.isAdmin()) {
+            JOptionPane.showMessageDialog(this, "Only admins can restore deleted posts.");
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to restore \"" + post.getName() + "\"?",
+                "Restore Post",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            postService.restorePost(post.getProductID());
+            post.setDeleted(false);
+            browsingPanel.refreshPosts();
+            JOptionPane.showMessageDialog(this, "Post restored!");
+        }
+    }
+
     public void createNewPost() {
         // init components
         DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
