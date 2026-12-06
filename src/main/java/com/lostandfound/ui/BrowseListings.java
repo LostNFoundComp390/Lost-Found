@@ -28,7 +28,17 @@ public class BrowseListings extends JPanel {
     private final JPanel addPostPanel;
 
     private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
+    private final Color policeBannerBg = new Color(180, 83, 9);
+    private final Color policeBannerFg = Color.WHITE;
+
+    private static final int ACTIVE_TAB = 0;
+    private static final int EXPIRED_TAB = 1;
     private final JScrollPane scrollPane;
+    private final JTabbedPane tabbedPane;
+    private final JPanel expiredListingsPanel;
+    private final JScrollPane expiredScrollPane;
+    private final JPanel expiredTabPanel;
+    private final JLabel policeNoticeLabel;
 
     private final JButton logoutButton;
     private final JButton electronicsButton;
@@ -206,6 +216,37 @@ public class BrowseListings extends JPanel {
         scrollPane.getVerticalScrollBar().setUnitIncrement(25);
         scrollPane.getHorizontalScrollBar().setUnitIncrement(25);
 
+        // recently expired tab (BSU police custody)
+        expiredListingsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
+        expiredScrollPane = new JScrollPane(expiredListingsPanel);
+        expiredScrollPane.getVerticalScrollBar().setUnitIncrement(25);
+        expiredScrollPane.getHorizontalScrollBar().setUnitIncrement(25);
+
+        policeNoticeLabel = new JLabel(
+                "Notice: These items expired within the past month and are now in BSU Police custody. Please contact BSU Police to inquire.",
+                SwingConstants.CENTER
+        );
+        policeNoticeLabel.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        policeNoticeLabel.setOpaque(true);
+        policeNoticeLabel.setBackground(policeBannerBg);
+        policeNoticeLabel.setForeground(policeBannerFg);
+
+        expiredTabPanel = new JPanel(new BorderLayout(0, 8));
+        expiredTabPanel.add(policeNoticeLabel, BorderLayout.NORTH);
+        expiredTabPanel.add(expiredScrollPane, BorderLayout.CENTER);
+
+        // center tabbed view for active and recently expired listings
+        tabbedPane = new JTabbedPane();
+        tabbedPane.addTab("Current Listings", scrollPane);
+        tabbedPane.addTab("Recently Expired", expiredTabPanel);
+
+        // refresh only when user switches tabs while panel is visible
+        tabbedPane.addChangeListener(event -> {
+            if (tabbedPane.isShowing()) {
+                makeSearch();
+            }
+        });
+
 
 
         // add logout to the footerPanel and give it a weight y
@@ -232,7 +273,7 @@ public class BrowseListings extends JPanel {
         // Should be in the center of the page
         // Must leave room for the footer panel
         // BOTH means it can expand in both directions
-        add(scrollPane, constraints(1,1,2,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
+        add(tabbedPane, constraints(1,1,2,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
 
         // Add the footer panel to the bottom
         // Should be wide
@@ -243,6 +284,8 @@ public class BrowseListings extends JPanel {
         logoutButton.setFont(myFont);
         miscButton.setFont(myFont);
         logoutButton.setFont(myFont.deriveFont(Font.BOLD));
+        tabbedPane.setFont(myFont);
+        policeNoticeLabel.setFont(myFont.deriveFont(Font.BOLD, 16f));
 
     }
 
@@ -277,7 +320,20 @@ public class BrowseListings extends JPanel {
 
     private void makeSearch() {
         currentKeyword = searchField.getText();
-        setPosts(postService.search(currentKeyword, currentCategory, currentLocation));
+        // filter whichever tab is currently active
+        if (tabbedPane.getSelectedIndex() == EXPIRED_TAB) {
+            renderPosts(
+                    expiredListingsPanel,
+                    postService.searchRecentlyExpiredForUser(currentKeyword, currentCategory, currentLocation),
+                    false
+            );
+        } else {
+            renderPosts(
+                    listingsPanel,
+                    postService.search(currentKeyword, currentCategory, currentLocation),
+                    true
+            );
+        }
     }
 
     private void updateFilterButtonStyles() {
@@ -316,39 +372,37 @@ public class BrowseListings extends JPanel {
     }
 
     public void setPosts(List<Post> posts) {
+        renderPosts(listingsPanel, posts, true);
+    }
+
+    // shared renderer for both tabs; allowClaim hides the claim button on expired items
+    private void renderPosts(JPanel targetPanel, List<Post> posts, boolean allowClaim) {
         // Initialization
         JLabel emptyLabel = new JLabel("No listings are available");
         emptyLabel.setFont(myFont);
 
         // Delete everything if there is anything, will be useful later with add/deleting
-        listingsPanel.removeAll();
+        targetPanel.removeAll();
         postComps.clear();
 
         // If there are no posts, provide feedback. Will also be useful later
         if (posts.isEmpty()) {
             emptyLabel.setHorizontalAlignment(SwingConstants.CENTER);
-            listingsPanel.add(emptyLabel, constraints(0, 0, 1, 1,0, GridBagConstraints.HORIZONTAL, GridBagConstraints.PAGE_START));
+            targetPanel.add(emptyLabel, constraints(0, 0, 1, 1, 0, GridBagConstraints.HORIZONTAL, GridBagConstraints.PAGE_START));
         } else {
-//            for (Post post : posts) {
-//                // add all the new components. Constraints set on listing earlier forces organization
-//                // listingsPanel.add(new PostComponent(post, controls));
-//                PostComponent pc = new PostComponent(post,controls);
-//                postComps.add(pc);
-//                listingsPanel.add(pc);
-//            }
             User currentUser = UserSession.getInstance().getCurrentUser();
-            for(Post post: posts){
+            for (Post post : posts) {
                 PostComponent pc = new PostComponent(post, controls);
 
                 // set the user for the view claimants button
                 pc.setUser(currentUser);
                 pc.setClaimButton();
+                pc.setClaimVisible(allowClaim);
 
                 // add the comp
                 postComps.add(pc);
-                listingsPanel.add(pc);
+                targetPanel.add(pc);
             }
-
         }
 
         // just in case something has been missed along the way
@@ -359,8 +413,8 @@ public class BrowseListings extends JPanel {
         applyFont(addPostPanel);
 
         // update page
-        listingsPanel.revalidate();
-        listingsPanel.repaint();
+        targetPanel.revalidate();
+        targetPanel.repaint();
     }
 
     // Helper method stolen from postComponents
@@ -392,6 +446,10 @@ public class BrowseListings extends JPanel {
      * We add the posts only after the user has logged in
      */
     public void loadPosts() {
+        // always start on the active listings tab when entering browse view
+        if (tabbedPane.getSelectedIndex() != ACTIVE_TAB) {
+            tabbedPane.setSelectedIndex(ACTIVE_TAB);
+        }
         this.allPosts = postService.findAll();
         setPosts(allPosts);
     }

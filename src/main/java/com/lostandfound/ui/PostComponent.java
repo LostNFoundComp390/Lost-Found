@@ -276,6 +276,13 @@ public class PostComponent extends JPanel {
   
 
 
+    // show or hide the claim button depending on which tab displays this card
+    public void setClaimVisible(boolean visible){
+        this.claim.setVisible(visible);
+        this.revalidate();
+        this.repaint();
+    }
+
     //    Test main
     public static void main(String[] args) {
         SwingUtilities.invokeLater(PostComponent::test);
