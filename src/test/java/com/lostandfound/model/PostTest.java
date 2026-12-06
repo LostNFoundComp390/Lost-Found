@@ -1,8 +1,7 @@
+package com.lostandfound.model;
+
 import com.lostandfound.db.Database;
 import com.lostandfound.db.DatabaseInitializer;
-import com.lostandfound.model.Claim;
-import com.lostandfound.model.Post;
-import com.lostandfound.model.User;
 import com.lostandfound.repo.DbPostsRepository;
 
 
@@ -11,8 +10,10 @@ import java.sql.SQLException;
 import java.util.List;
 
 import com.lostandfound.repo.DbUserRepository;
-import com.lostandfound.repo.UserRepository;
 import com.lostandfound.services.ClaimService;
+import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.ValidationException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -56,6 +57,11 @@ public class PostTest {
     }
 
     @Test
+    @AfterEach
+    public void clearSession() {
+        UserSession.getInstance().setCurrentUser(null);
+    }
+
     public void testSaveQueryDb(){
         // get the productID while saving the post into the database
         long ID = myRepo.save(testPost);
@@ -145,6 +151,7 @@ public class PostTest {
         Claim rejected = claimsList.get(1);
         Claim deleted = claimsList.get(2);
 
+        UserSession.getInstance().setCurrentUser(userRepo.findByUsername("admin"));
         // update the db
         claimServ.approveClaim(testPost, approved);
         claimServ.rejectClaim(rejected.getClaimID());
@@ -168,15 +175,15 @@ public class PostTest {
         User admin = userRepo.findByUsername("admin");
 
         // deny admin claims
-        assertEquals("Could not save your request :(", claimServ.submitClaim(admin, testPost));
+        assertThrows(AuthorizationException.class, () -> claimServ.submitClaim(admin, testPost));
 
         // deny second attempts
-        assertEquals("claim submitted!", claimServ.submitClaim(regularUser, testPost));
-        assertEquals("You have already submitted a claim!", claimServ.submitClaim(regularUser, testPost));
+        assertTrue(claimServ.submitClaim(regularUser, testPost));
+        assertFalse(claimServ.submitClaim(regularUser, testPost));
 
         // mark post as claimed
         testPost.setStatus("claimed");
         myRepo.updateListingStatus(testPost);
-        assertEquals("This post has already been claimed!", claimServ.submitClaim(regularUser1, testPost));
+        assertThrows(ValidationException.class, () -> claimServ.submitClaim(regularUser1, testPost));
     }
 }

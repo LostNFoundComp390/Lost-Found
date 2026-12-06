@@ -34,10 +34,17 @@ public class BrowseListings extends JPanel {
     private final JButton accessoriesButton;
     private final JButton clothingsButton;
     private final JButton bagsButton;
-    private final JButton allButton;
+    private final JButton resetButton;
     private final JButton createPostButton;
     private final JButton searchButton;
 
+    private final JButton dmfButton;
+    private final JButton rsuButton;
+    private final JButton huntButton;
+    private final JButton crimButton;
+    private final JButton maxwellButton;
+    private final JButton burnellButton;
+    private final JButton miscButton;
     private final JTextField searchField;
     private final JLabel searchLabel;
 
@@ -57,7 +64,7 @@ public class BrowseListings extends JPanel {
         setLayout(new GridBagLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        this.currentCategory = "All";
+        this.currentCategory = null;
         this.currentKeyword = null;
         this.currentLocation = null;
 
@@ -89,13 +96,15 @@ public class BrowseListings extends JPanel {
         electronicsButton = new JButton("Electronics");
         clothingsButton = new JButton("Clothing");
         bagsButton = new JButton("Bags");
-        allButton = new JButton("All");
+        miscButton = new JButton("Misc");
+        resetButton = new JButton("Reset");
 
-        JButton dmf = new JButton("DMF");
-        JButton rsu = new JButton("RSU");
-        JButton hunt = new JButton("Hunt Hall");
-        JButton crim = new JButton("Crimson Hall");
-        JButton maxwell = new JButton("Library");
+        dmfButton = new JButton("DMF");
+        rsuButton = new JButton("RSU");
+        huntButton = new JButton("Hunt Hall");
+        crimButton = new JButton("Crimson Hall");
+        maxwellButton = new JButton("Library");
+        burnellButton = new JButton("Burnell Hall");
 
         logoutButton = new JButton("Log Out");
 
@@ -105,15 +114,17 @@ public class BrowseListings extends JPanel {
         listModel.add(electronicsButton, constraints(0, 2, 1, 0,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(clothingsButton, constraints(0, 3, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(bagsButton, constraints(0, 4, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(allButton, constraints(0, 5, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
 
         // Add the location buttons
         listModel.add(locations, constraints(0,6,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
-        listModel.add(dmf, constraints(0,7,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(rsu, constraints(0,8,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(hunt, constraints(0,9,1,1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(crim, constraints(0,10,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(maxwell, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(dmfButton, constraints(0,7,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(rsuButton, constraints(0,8,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(huntButton, constraints(0,9,1,1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(crimButton, constraints(0,10,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(burnellButton, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(maxwellButton, constraints(0,12,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(miscButton,constraints(0,13,1,1,1,GridBagConstraints.BOTH,GridBagConstraints.LINE_START));
+        listModel.add(resetButton, constraints(0, 14, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
 
         // Action Listener to switch panels
         logoutButton.addActionListener(event -> {
@@ -123,23 +134,23 @@ public class BrowseListings extends JPanel {
 
         // action Listeners for listing categories
         accessoriesButton.addActionListener(event -> {
-            filterByCategory("Accessories");
+            selectCategory("Accessories");
         });
 
         bagsButton.addActionListener(event -> {
-            filterByCategory("Bags");
+            selectCategory("Bags");
         });
 
         clothingsButton.addActionListener(event -> {
-            filterByCategory("Clothing");
+            selectCategory("Clothing");
         });
 
         electronicsButton.addActionListener(event -> {
-            filterByCategory("Electronics");
+            selectCategory("Electronics");
         });
 
-        allButton.addActionListener(event -> {
-            filterByCategory("All");
+        resetButton.addActionListener(event -> {
+            resetFilters();
         });
 
         searchField.addActionListener(event -> {
@@ -148,11 +159,36 @@ public class BrowseListings extends JPanel {
         searchButton.addActionListener(event -> {
             makeSearch();
         });
+        createPostButton.addActionListener(event-> {
+            newPost();
+        });
+
 
         // action listeners for locations
-        dmf.addActionListener(event -> {
+        dmfButton.addActionListener(event -> {
+            selectLocation("DMF");
+        });
+        rsuButton.addActionListener(event ->{
+            selectLocation("RSU");
 
         });
+        huntButton.addActionListener(event ->{
+            selectLocation("Hunt");
+        });
+        crimButton.addActionListener(event ->{
+            selectLocation("Crimson");
+        });
+        maxwellButton.addActionListener(event ->{
+            selectLocation("Maxwell");
+        });
+        burnellButton.addActionListener(event ->{
+            selectLocation("Burnell");
+        });
+        miscButton.addActionListener(event -> {
+            currentCategory = null;
+            selectLocation("Misc");
+        });
+
 
 
         // Set up of right most button
@@ -204,50 +240,78 @@ public class BrowseListings extends JPanel {
 
         // Fonts
         logoutButton.setFont(myFont);
+        miscButton.setFont(myFont);
+        logoutButton.setFont(myFont.deriveFont(Font.BOLD));
 
+    }
+
+    private void selectCategory(String category) {
+        if (category.equalsIgnoreCase(currentCategory)) {
+            currentCategory = null;
+        } else {
+            currentCategory = category;
+        }
+        updateFilterButtonStyles();
+        makeSearch();
+    }
+
+    private void selectLocation(String location) {
+        if (location.equalsIgnoreCase(currentLocation)) {
+            currentLocation = null;
+        } else {
+            currentLocation = location;
+        }
+        updateFilterButtonStyles();
+        makeSearch();
+    }
+
+    private void resetFilters() {
+        currentCategory = null;
+        currentLocation = null;
+        currentKeyword = null;
+        searchField.setText("");
+        updateFilterButtonStyles();
+        makeSearch();
     }
 
     private void makeSearch() {
-        String keyword = searchField.getText();
-        currentKeyword = keyword;
-        setPosts(postService.search(keyword));
+        currentKeyword = searchField.getText();
+        setPosts(postService.search(currentKeyword, currentCategory, currentLocation));
     }
 
-    private void filterByCategory(String category) {
-        if (category.equalsIgnoreCase("All")) {
-            setPosts(allPosts);
-            return;
-        }
+    private void updateFilterButtonStyles() {
+        setButtonActive(accessoriesButton, "Accessories".equalsIgnoreCase(currentCategory));
+        setButtonActive(bagsButton, "Bags".equalsIgnoreCase(currentCategory));
+        setButtonActive(clothingsButton, "Clothing".equalsIgnoreCase(currentCategory));
+        setButtonActive(electronicsButton, "Electronics".equalsIgnoreCase(currentCategory));
 
-        List<Post> filteredPosts = new ArrayList<>();
+        setButtonActive(dmfButton, "DMF".equalsIgnoreCase(currentLocation));
+        setButtonActive(rsuButton, "RSU".equalsIgnoreCase(currentLocation));
+        setButtonActive(huntButton, "Hunt".equalsIgnoreCase(currentLocation));
+        setButtonActive(crimButton, "Crimson".equalsIgnoreCase(currentLocation));
+        setButtonActive(maxwellButton, "Maxwell".equalsIgnoreCase(currentLocation));
+        setButtonActive(burnellButton, "Burnell".equalsIgnoreCase(currentLocation));
+    }
 
-        for (Post post : allPosts) {
-            if (post.getCategory() != null
-                    && post.getCategory().equalsIgnoreCase(category)) {
-                filteredPosts.add(post);
+    private void setButtonActive(JButton button, boolean active) {
+        Font current = button.getFont();
+
+        if (active) {
+            // Use FlatLaf's theme accent color, or fall back to a bright blue on 3rd-party black themes
+            Color activeBg = UIManager.getColor("Component.accentColor");
+            if (activeBg == null) {
+                activeBg = new Color(37, 99, 235);
             }
+
+            button.setBackground(activeBg);
+            button.setForeground(Color.WHITE);
+            button.setFont(myFont.deriveFont(Font.BOLD));
+        } else {
+            // Restore the FlatLaf dark theme's default button colors
+            button.setBackground(UIManager.getColor("Button.background"));
+            button.setForeground(UIManager.getColor("Button.foreground"));
+            button.setFont(myFont.deriveFont(Font.PLAIN));
         }
-        setPosts(filteredPosts);
-    }
-
-    private void filterByLocation (String location){
-        List<Post> filteredPosts = new ArrayList<>();
-
-        for(Post post: allPosts){
-            if(post.getLocation() != null
-            && post.getLocation().equalsIgnoreCase(location)){
-                filteredPosts.add(post);
-            }
-        }
-        setPosts(filteredPosts);
-    }
-
-
-    /**
-     * Search by using both keyword and category
-     */
-    private void applyFilter(){
-        //postService.filterPost(currentKeyword, currentCategory);
     }
 
     public void setPosts(List<Post> posts) {
@@ -285,6 +349,13 @@ public class BrowseListings extends JPanel {
             }
 
         }
+
+        // just in case something has been missed along the way
+        // we do not want to apply font to the listings panel
+        applyFont(headerPanel);
+        applyFont(footerPanel);
+        applyFont(categoryPanel);
+        applyFont(addPostPanel);
 
         // update page
         listingsPanel.revalidate();
@@ -354,8 +425,6 @@ public class BrowseListings extends JPanel {
         // build or rebuild depending on the user role
         addPostPanel.setVisible(user.isAdmin());
 
-        setPosts(allPosts);
-
         headerPanel.revalidate();
         headerPanel.repaint();
 
@@ -368,11 +437,20 @@ public class BrowseListings extends JPanel {
     }
 
     public void refreshPosts(){
-        setPosts(allPosts);
+        makeSearch();
     }
     public void removePost(Post post) {
         allPosts.remove(post);
-        setPosts(allPosts);
+        makeSearch();
+    }
+    public void newPost(){
+        controls.createNewPost();
+    }
+
+    private void applyFont(Component c) {
+        c.setFont(myFont);
+        if (c instanceof Container cont) {
+            for (Component child : cont.getComponents()) applyFont(child);
+        }
     }
 }
-

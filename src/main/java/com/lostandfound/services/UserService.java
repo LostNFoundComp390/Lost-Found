@@ -54,7 +54,7 @@ public class UserService {
      * @param email
      * @throws RuntimeException if the user already exists
      */
-   public void register(String role, String username, String password, String email){
+    void register(String role, String username, String password, String email){
 
         if (!repo.exists(username)) {
             String hashedPassword = hashPassword(password);
