@@ -25,6 +25,14 @@ public interface PostRepository {
      */
     Post findById(long ID);
 
+    void updatePost(Post post);
+
+    void deletePost(long listingID);
+
+    List<Post> searchByKeywordForUser(String keyword);
+
+    List<Post> searchByKeyword(String keyword);
+
     /**
      * Searches the database for the requested category then returns a list of all the rows
      * @param category
@@ -32,19 +40,13 @@ public interface PostRepository {
      */
     List<Post> searchCategory(String category);
 
-    void updatePost(Post post);
+    List<Post> searchByLocationForUser(String location);
 
-    void deletePost(long listingID);
-
-    List<Post> searchByKeywordNonExpired(String keyword);
-
-    List<Post> searchByKeyword(String keyword);
-
-    List<Post> searchByLocationUser(String location);
     List<Post> searchByLocation(String location);
 
-    List<Post> findAllUser();
+    List<Post> findAllForUser();
 
     void updateExpiredStatus();
 
+    List<Post> search(String keyword, String category, String location, boolean isAdmin);
 }
