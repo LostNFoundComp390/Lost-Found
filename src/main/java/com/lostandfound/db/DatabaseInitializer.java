@@ -69,6 +69,7 @@ public class DatabaseInitializer {
                 expiration_date TEXT,
                 value_status TEXT,
                 is_expired INTEGER DEFAULT 0,
+                is_archived INTEGER NOT NULL DEFAULT 0,
                 user_id INTEGER NOT NULL,
                 claimer_id INTEGER,
                 FOREIGN KEY(user_id) REFERENCES Users(user_id),

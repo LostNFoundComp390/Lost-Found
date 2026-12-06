@@ -17,6 +17,9 @@ public class Post {
     private String photo;
     private String valueStatus;
     private String location;
+    private boolean expired;
+    private boolean archived;
+    private String ownerUsername;
     private final DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
 
@@ -34,6 +37,9 @@ public class Post {
         this.photo= null;
         this.valueStatus = null;
         this.location = null;
+        this.expired = false;
+        this.archived = false;
+        this.ownerUsername = null;
     }
 
     // Explicit Constructor w/o a claimant
@@ -156,6 +162,9 @@ public class Post {
     public String getLocation(){
         return location;
     }
+    public boolean isExpired(){ return expired; }
+    public boolean isArchived(){ return archived; }
+    public String getOwnerUsername(){ return ownerUsername; }
 
     // Mutators methods
     public void setStatus(String status){
@@ -190,6 +199,9 @@ public class Post {
     public void setLocation(String location){
         this.location = location;
     }
+    public void setExpired(boolean expired){ this.expired = expired; }
+    public void setArchived(boolean archived){ this.archived = archived; }
+    public void setOwnerUsername(String ownerUsername){ this.ownerUsername = ownerUsername; }
 
     // Override the toString function so I can read this data
     @Override

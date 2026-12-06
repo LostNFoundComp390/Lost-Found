@@ -77,6 +77,9 @@ public class PostService {
             throw new ValidationException("Post does not exist.");
         }
         requireOwnerOrAdmin(user, post);
+        if (post.isArchived()) {
+            throw new ValidationException("Post is already archived.");
+        }
         postRepo.deletePost(postID);
     }
 
@@ -88,6 +91,12 @@ public class PostService {
         return user;
     }
 
+    private void requireAdmin() {
+        if (!requireLoggedInUser().isAdmin()) {
+            throw new AuthorizationException("Admin privileges are required for this action.");
+        }
+    }
+
     private void requireOwnerOrAdmin(User user, Post post) {
         if (!user.isAdmin() && post.getOwnerID() != user.getUserID()) {
             throw new AuthorizationException("You can only modify your own posts.");
@@ -96,6 +105,17 @@ public class PostService {
 
     public List<Post> search(String keyword, String category, String location) {
         return postRepo.search(keyword, category, location, isAdmin());
+    }
+
+    // active, unclaimed, non-archived posts (same tab 1 view for users, guests, and admins)
+    public List<Post> searchActive(String keyword, String category, String location) {
+        return postRepo.search(keyword, category, location, false);
+    }
+
+    // all posts including claimed, expired, and archived (admin tab 3)
+    public List<Post> searchAllForAdmin(String keyword, String category, String location) {
+        requireAdmin();
+        return postRepo.search(keyword, category, location, true);
     }
 
     // unclaimed posts expired within the last month for the police custody tab
