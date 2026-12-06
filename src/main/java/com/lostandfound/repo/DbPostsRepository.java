@@ -101,8 +101,7 @@ public class DbPostsRepository implements PostRepository {
         return post;
     }
 
-
-    // Searches for all posts (including claimed, expired, and archived)
+    // Searches for all posts (including claimed, expired, and deleted)
     public List<Post> findAll() {
         String sql = BASE_SELECT;
         List<Post> posts = new ArrayList<>();
@@ -122,7 +121,7 @@ public class DbPostsRepository implements PostRepository {
 
     public List<Post> findAllForUser() {
         String sql = BASE_SELECT
-            + " WHERE l.is_expired = 0 AND l.is_archived = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
+            + " WHERE l.is_expired = 0 AND COALESCE(l.is_deleted, 0) = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
         List<Post> posts = new ArrayList<>();
 
         try (Connection conn = db.getConnection();
@@ -143,7 +142,7 @@ public class DbPostsRepository implements PostRepository {
     public void updateExpiredStatus() {
         String sql = """
             UPDATE Listings SET is_expired = 1
-            WHERE expiration_date <= date('now') AND is_expired = 0 AND is_archived = 0;
+            WHERE expiration_date <= date('now') AND is_expired = 0 AND COALESCE(is_deleted, 0) = 0;
             """;
 
         try (Connection conn = db.getConnection();
@@ -158,10 +157,25 @@ public class DbPostsRepository implements PostRepository {
 
     @Override
     public List<Post> search(String keyword, String category, String location, boolean isAdmin) {
+        return search(keyword, category, location, "ALL", isAdmin);
+    }
+
+    // Credit: Nina — statusFilter routing (UNCLAIMED, CLAIMED, EXPIRED, DELETED, ALL) for admin tab
+    @Override
+    public List<Post> search(String keyword, String category, String location, String statusFilter, boolean isAdmin) {
         StringBuilder sql = new StringBuilder(BASE_SELECT + " WHERE 1=1");
 
         if (!isAdmin) {
-            sql.append(" AND l.is_expired = 0 AND l.is_archived = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed'");
+            sql.append(" AND l.is_expired = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed' AND COALESCE(l.is_deleted, 0) = 0");
+        } else {
+            String filter = (statusFilter == null) ? "ALL" : statusFilter.trim().toUpperCase();
+            switch (filter) {
+                case "UNCLAIMED" -> sql.append(" AND COALESCE(l.is_deleted, 0) = 0 AND l.is_expired = 0 AND LOWER(COALESCE(l.status, 'unclaimed')) = 'unclaimed'");
+                case "CLAIMED"   -> sql.append(" AND COALESCE(l.is_deleted, 0) = 0 AND LOWER(COALESCE(l.status, '')) = 'claimed'");
+                case "EXPIRED"   -> sql.append(" AND COALESCE(l.is_deleted, 0) = 0 AND l.is_expired = 1");
+                case "DELETED"   -> sql.append(" AND COALESCE(l.is_deleted, 0) = 1");
+                default          -> {} // ALL shows active, claimed, expired, and deleted together
+            }
         }
 
         return executeSearch(sql, keyword, category, location);
@@ -173,7 +187,7 @@ public class DbPostsRepository implements PostRepository {
         StringBuilder sql = new StringBuilder(
             BASE_SELECT
             + " WHERE l.is_expired = 1"
-            + " AND l.is_archived = 0"
+            + " AND COALESCE(l.is_deleted, 0) = 0"
             + " AND l.expiration_date >= date('now', '-1 month')"
             + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'"
         );
@@ -272,7 +286,7 @@ public class DbPostsRepository implements PostRepository {
     public List<Post> searchByKeywordForUser(String keyword) {
         String pattern = "%" + keyword + "%";
         String sql = BASE_SELECT
-            + " WHERE l.is_expired = 0 AND l.is_archived = 0"
+            + " WHERE l.is_expired = 0 AND COALESCE(l.is_deleted, 0) = 0"
             + " AND (l.product_name LIKE ? OR l.description LIKE ?)"
             + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
 
@@ -336,7 +350,7 @@ public class DbPostsRepository implements PostRepository {
         // Init
         String locationPattern = "%" + location.toUpperCase() + "%";
         String sql = BASE_SELECT
-            + " WHERE l.is_expired = 0 AND l.is_archived = 0"
+            + " WHERE l.is_expired = 0 AND COALESCE(l.is_deleted, 0) = 0"
             + " AND UPPER(l.location) LIKE ?"
             + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
         List<Post> posts = new ArrayList<>();
@@ -364,7 +378,6 @@ public class DbPostsRepository implements PostRepository {
         return posts;
     }
 
-
     // Helper method for turning rows into a Post
     private Post rowToPost(ResultSet rs) throws SQLException {
         // Initialization
@@ -383,7 +396,7 @@ public class DbPostsRepository implements PostRepository {
         post.setValueStatus(rs.getString("value_status"));
         post.setLocation(rs.getString("location"));
         post.setExpired(rs.getInt("is_expired") == 1);
-        post.setArchived(rs.getInt("is_archived") == 1);
+        post.setDeleted(rs.getInt("is_deleted") == 1); // Credit: Nina
         post.setOwnerUsername(rs.getString("owner_username"));
 
         return post;
@@ -440,10 +453,24 @@ public class DbPostsRepository implements PostRepository {
         }
     }
 
-    // soft delete: mark post as archived instead of removing the row
+    // Credit: Nina — soft delete marks post as deleted instead of removing the row
     @Override
     public void deletePost(long listingId) {
-        String sql = "UPDATE Listings SET is_archived = 1 WHERE listing_id = ?";
+        String sql = "UPDATE Listings SET is_deleted = 1 WHERE listing_id = ?";
+
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, listingId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
+    }
+
+    // Credit: Nina — restores a soft-deleted post
+    @Override
+    public void restorePost(long listingId) {
+        String sql = "UPDATE Listings SET is_deleted = 0 WHERE listing_id = ?";
 
         try (Connection conn = db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -461,7 +488,7 @@ public class DbPostsRepository implements PostRepository {
             INSERT INTO Claims (listing_id, user_id, status)
             SELECT listing_id, ?, 'pending' FROM Listings WHERE
             listing_id = ?
-                AND is_archived = 0
+                AND COALESCE(is_deleted, 0) = 0
                 AND LOWER(COALESCE(status, '')) <> 'claimed'
             ON CONFLICT(listing_id, user_id) DO NOTHING
             """;
@@ -485,7 +512,6 @@ public class DbPostsRepository implements PostRepository {
             throw new DataAccessException(e);
         }
     }
-
 
     public List<Claim> findClaims(long listingID) {
         // init return var
@@ -516,7 +542,6 @@ public class DbPostsRepository implements PostRepository {
                 // while there are still rows returned
                 while (rs.next()) {
                     // create a claim object of the current row
-                    //     public Claim(long claimID, long postID, int userID, String username, String status) {
                     Claim claim = new Claim(
                         rs.getLong("claim_id"),
                         rs.getLong("listing_id"),
