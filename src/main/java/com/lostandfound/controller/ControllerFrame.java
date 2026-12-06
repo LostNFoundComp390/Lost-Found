@@ -2,6 +2,8 @@ package com.lostandfound.controller;
 
 
 import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.AppException;
+import com.lostandfound.exception.ValidationException;
 import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
@@ -205,7 +207,7 @@ public class ControllerFrame extends JFrame {
      * @return The saved unique filename, or fallbackPhoto if no new file was selected
      * @throws IOException If copying the file fails
      */
-    public String savePostImage(File selectedFile, String fallbackPhoto) throws IOException {
+    public String savePostImage(File selectedFile, String fallbackPhoto) {
         if (selectedFile == null) {
             return fallbackPhoto;
         }
@@ -217,15 +219,21 @@ public class ControllerFrame extends JFrame {
 
         String uniqueFileName = System.currentTimeMillis() + "_" + selectedFile.getName();
         Path destination = Paths.get(imagesDir.getAbsolutePath(), uniqueFileName);
+        try {
         Files.copy(selectedFile.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ex) {
+            throw new AppException("Failed to save new image: " + ex.getMessage(), ex);
+        }
 
         return uniqueFileName;
     }
 
     public void editPost(Post post) {
+        if (UserSession.getInstance().getCurrentUser() == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
         if (!canModifyPost(post)) {
-            JOptionPane.showMessageDialog(this, "You can only edit your own posts.");
-            return;
+            throw new AuthorizationException("You can only edit your own posts.");
         }
 
         // Pre-filled form fields
@@ -281,17 +289,10 @@ public class ControllerFrame extends JFrame {
             String newExp = expirationField.getText().trim();
 
             if (newName.isEmpty() || newDesc.isEmpty() || newLocation.isEmpty() || newExp.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Name, location, expiration date, and description cannot be empty.");
-                return;
+                throw new ValidationException("Name, location, expiration date, and description cannot be empty.");
             }
 
-            String finalPhotoName;
-            try {
-                finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            String finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
 
             // Update the Post object in memory
             post.setName(newName);
@@ -310,9 +311,11 @@ public class ControllerFrame extends JFrame {
     }
 
     public void deletePost(Post post) {
+        if (UserSession.getInstance().getCurrentUser() == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
         if (!canModifyPost(post)) {
-            JOptionPane.showMessageDialog(this, "You can only delete your own posts.");
-            return;
+            throw new AuthorizationException("You can only delete your own posts.");
         }
 
         int confirm = JOptionPane.showConfirmDialog(
@@ -334,7 +337,11 @@ public class ControllerFrame extends JFrame {
         // init components
         DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         String postedDate = LocalDate.now(ZoneId.of("America/New_York")).format(datePattern);
-        int ownerID = UserSession.getInstance().getCurrentUser().getUserID();
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthorizationException("You MUST be logged in to create a post!");
+        }
+        int ownerID = currentUser.getUserID();
         String status = "unclaimed";
 
         JTextField nameField = new JTextField();
@@ -417,13 +424,7 @@ public class ControllerFrame extends JFrame {
                 continue;
             }
 
-            String finalPhotoName;
-            try {
-                finalPhotoName = savePostImage(selectedImageFile[0], null);
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Failed to save new image, please try again later." + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            String finalPhotoName = savePostImage(selectedImageFile[0], null);
 
             // public Post(String status, String dateOfListing, String desc, String category, String name, String expirationDate, int ownerID, String photo,String valueStatus, String location)
             Post post = new Post(status, postedDate, desc, category, name, expiration, ownerID, finalPhotoName, valueStatus, location);
