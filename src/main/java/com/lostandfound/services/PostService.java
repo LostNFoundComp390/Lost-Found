@@ -98,6 +98,11 @@ public class PostService {
         return postRepo.search(keyword, category, location, isAdmin());
     }
 
+    // unclaimed posts expired within the last month for the police custody tab
+    public List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location) {
+        return postRepo.searchRecentlyExpiredForUser(keyword, category, location);
+    }
+
     public void createPost(Post post){
         postRepo.save(post);
     }

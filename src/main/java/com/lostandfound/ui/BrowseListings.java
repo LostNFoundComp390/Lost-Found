@@ -2,6 +2,7 @@ package com.lostandfound.ui;
 // Comp 390
 // Browse listings page where users can browse their lost and found items
 
+import com.formdev.flatlaf.FlatClientProperties;
 import com.lostandfound.controller.ControllerFrame;
 import com.lostandfound.exception.DuplicateUserException;
 import com.lostandfound.model.Post;
@@ -216,6 +217,7 @@ public class BrowseListings extends JPanel {
         scrollPane.getVerticalScrollBar().setUnitIncrement(25);
         scrollPane.getHorizontalScrollBar().setUnitIncrement(25);
 
+
         // recently expired tab (BSU police custody)
         expiredListingsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
         expiredScrollPane = new JScrollPane(expiredListingsPanel);
@@ -239,6 +241,10 @@ public class BrowseListings extends JPanel {
         tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Current Listings", scrollPane);
         tabbedPane.addTab("Recently Expired", expiredTabPanel);
+        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_TYPE, FlatClientProperties.TABBED_PANE_TAB_TYPE_CARD);
+        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_HAS_FULL_BORDER, true);
+        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_SHOW_TAB_SEPARATORS, true);
+//        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 42);
 
         // refresh only when user switches tabs while panel is visible
         tabbedPane.addChangeListener(event -> {
@@ -267,11 +273,6 @@ public class BrowseListings extends JPanel {
         // Add the search panel to the left area
         // Search panel should be long and be at the left of the page
         add(categoryPanel, constraints(0,1,1,0,0,GridBagConstraints.NONE, GridBagConstraints.NORTHWEST));
-
-        // Add the scroll pane below the header (includes the posts)
-        // Should be long and wide
-        // Should be in the center of the page
-        // Must leave room for the footer panel
         // BOTH means it can expand in both directions
         add(tabbedPane, constraints(1,1,2,1,1,GridBagConstraints.BOTH, GridBagConstraints.CENTER));
 

@@ -49,4 +49,7 @@ public interface PostRepository {
     void updateExpiredStatus();
 
     List<Post> search(String keyword, String category, String location, boolean isAdmin);
+
+    // unclaimed posts expired within the past month
+    List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location);
 }

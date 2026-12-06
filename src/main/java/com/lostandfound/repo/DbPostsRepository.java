@@ -159,11 +159,28 @@ public class DbPostsRepository implements PostRepository {
     @Override
     public List<Post> search(String keyword, String category, String location, boolean isAdmin) {
         StringBuilder sql = new StringBuilder("SELECT * FROM Listings WHERE 1=1");
-        List<String> params = new ArrayList<>();
 
         if (!isAdmin) {
             sql.append(" AND is_expired = 0 AND status <> 'claimed'");
         }
+
+        return executeSearch(sql, keyword, category, location);
+    }
+
+    // unclaimed posts expired within the past month (BSU police custody)
+    @Override
+    public List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location) {
+        StringBuilder sql = new StringBuilder(
+            "SELECT * FROM Listings WHERE is_expired = 1"
+            + " AND expiration_date >= date('now', '-1 month')"
+            + " AND LOWER(COALESCE(status, '')) <> 'claimed'"
+        );
+        return executeSearch(sql, keyword, category, location);
+    }
+
+    // shared dynamic filter helper for active and recently expired searches
+    private List<Post> executeSearch(StringBuilder sql, String keyword, String category, String location) {
+        List<String> params = new ArrayList<>();
 
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (LOWER(product_name) LIKE ? OR LOWER(description) LIKE ?)");
