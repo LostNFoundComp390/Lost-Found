@@ -8,9 +8,12 @@ import com.lostandfound.model.Post;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class DbPostsRepository implements PostRepository {
+    // fetches all listing columns plus the owner's username (LEFT JOIN keeps posts even if the user was deleted)
+    private static final String BASE_SELECT =
+        "SELECT l.*, u.username AS owner_username FROM Listings l LEFT JOIN Users u ON l.user_id = u.user_id";
+
     private final Database db;
 
     public DbPostsRepository(Database db) {
@@ -81,7 +84,7 @@ public class DbPostsRepository implements PostRepository {
     // Needed this for debug
     public Post findById(long ID) {
         // Initialization
-        String sql = "SELECT * FROM Listings WHERE listing_id = ?";
+        String sql = BASE_SELECT + " WHERE l.listing_id = ?";
         Post post = null;
 
         try (Connection conn = db.getConnection()) {
@@ -99,11 +102,9 @@ public class DbPostsRepository implements PostRepository {
     }
 
 
-    // Searches for all posts
+    // Searches for all posts (including claimed, expired, and archived)
     public List<Post> findAll() {
-        String sql = """
-            SELECT * FROM Listings
-            """;
+        String sql = BASE_SELECT;
         List<Post> posts = new ArrayList<>();
 
         try (Connection conn = db.getConnection();
@@ -120,10 +121,8 @@ public class DbPostsRepository implements PostRepository {
     }
 
     public List<Post> findAllForUser() {
-        String sql = """
-            SELECT * FROM Listings
-            WHERE is_expired = 0 AND status <> 'claimed'
-            """;
+        String sql = BASE_SELECT
+            + " WHERE l.is_expired = 0 AND l.is_archived = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
         List<Post> posts = new ArrayList<>();
 
         try (Connection conn = db.getConnection();
@@ -143,7 +142,8 @@ public class DbPostsRepository implements PostRepository {
     @Override
     public void updateExpiredStatus() {
         String sql = """
-            UPDATE Listings SET is_expired = 1 WHERE expiration_date <= date('now') AND is_expired = 0;
+            UPDATE Listings SET is_expired = 1
+            WHERE expiration_date <= date('now') AND is_expired = 0 AND is_archived = 0;
             """;
 
         try (Connection conn = db.getConnection();
@@ -158,10 +158,10 @@ public class DbPostsRepository implements PostRepository {
 
     @Override
     public List<Post> search(String keyword, String category, String location, boolean isAdmin) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM Listings WHERE 1=1");
+        StringBuilder sql = new StringBuilder(BASE_SELECT + " WHERE 1=1");
 
         if (!isAdmin) {
-            sql.append(" AND is_expired = 0 AND status <> 'claimed'");
+            sql.append(" AND l.is_expired = 0 AND l.is_archived = 0 AND LOWER(COALESCE(l.status, '')) <> 'claimed'");
         }
 
         return executeSearch(sql, keyword, category, location);
@@ -171,34 +171,36 @@ public class DbPostsRepository implements PostRepository {
     @Override
     public List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location) {
         StringBuilder sql = new StringBuilder(
-            "SELECT * FROM Listings WHERE is_expired = 1"
-            + " AND expiration_date >= date('now', '-1 month')"
-            + " AND LOWER(COALESCE(status, '')) <> 'claimed'"
+            BASE_SELECT
+            + " WHERE l.is_expired = 1"
+            + " AND l.is_archived = 0"
+            + " AND l.expiration_date >= date('now', '-1 month')"
+            + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'"
         );
         return executeSearch(sql, keyword, category, location);
     }
 
-    // shared dynamic filter helper for active and recently expired searches
+    // shared dynamic filter helper for active, recently expired, and admin-all searches
     private List<Post> executeSearch(StringBuilder sql, String keyword, String category, String location) {
         List<String> params = new ArrayList<>();
 
         if (keyword != null && !keyword.isBlank()) {
-            sql.append(" AND (LOWER(product_name) LIKE ? OR LOWER(description) LIKE ?)");
+            sql.append(" AND (LOWER(l.product_name) LIKE ? OR LOWER(l.description) LIKE ?)");
             String pattern = "%" + keyword.trim().toLowerCase() + "%";
             params.add(pattern);
             params.add(pattern);
         }
 
         if (category != null && !category.isBlank()) {
-            sql.append(" AND LOWER(category) = ?");
+            sql.append(" AND LOWER(l.category) = ?");
             params.add(category.trim().toLowerCase());
         }
 
         if (location != null && !location.isBlank()) {
             if (location.trim().equalsIgnoreCase("Misc")) {
-                sql.append(" AND (LOWER(location) = 'misc' OR LOWER(category) = 'misc')");
+                sql.append(" AND (LOWER(l.location) = 'misc' OR LOWER(l.category) = 'misc')");
             } else {
-                sql.append(" AND LOWER(location) LIKE ?");
+                sql.append(" AND LOWER(l.location) LIKE ?");
                 params.add("%" + location.trim().toLowerCase() + "%");
             }
         }
@@ -224,7 +226,7 @@ public class DbPostsRepository implements PostRepository {
     }
 
     public List<Post> searchCategory(String category) {
-        String sql = "SELECT * FROM Listings WHERE category = ?";
+        String sql = BASE_SELECT + " WHERE l.category = ?";
         List<Post> posts = new ArrayList<>();
 
         try (Connection conn = db.getConnection();
@@ -244,12 +246,7 @@ public class DbPostsRepository implements PostRepository {
     @Override
     public List<Post> searchByKeyword(String keyword) {
         String pattern = "%" + keyword.trim().toLowerCase() + "%";
-        String sql = """
-            SELECT *
-            FROM Listings
-            WHERE (product_name like ? OR description like ?)
-            """;
-
+        String sql = BASE_SELECT + " WHERE (l.product_name LIKE ? OR l.description LIKE ?)";
 
         List<Post> posts = new ArrayList<>();
 
@@ -262,7 +259,6 @@ public class DbPostsRepository implements PostRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Post post = rowToPost(rs);
-
                     posts.add(post);
                 }
             }
@@ -270,18 +266,15 @@ public class DbPostsRepository implements PostRepository {
             throw new DataAccessException("Error searching posts by keyword", e);
         }
         return posts;
-
     }
 
     @Override
     public List<Post> searchByKeywordForUser(String keyword) {
         String pattern = "%" + keyword + "%";
-        String sql = """
-            SELECT *
-            FROM Listings
-            WHERE (is_expired = 0) AND (product_name like ? OR description like ?) AND status <> 'claimed'
-            """;
-
+        String sql = BASE_SELECT
+            + " WHERE l.is_expired = 0 AND l.is_archived = 0"
+            + " AND (l.product_name LIKE ? OR l.description LIKE ?)"
+            + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
 
         List<Post> posts = new ArrayList<>();
 
@@ -307,18 +300,13 @@ public class DbPostsRepository implements PostRepository {
             throw new DataAccessException("Error searching non-expired posts by keyword", e);
         }
         return posts;
-
     }
 
     @Override
     public List<Post> searchByLocation(String location) {
         // Init
         String locationPattern = "%" + location.toUpperCase() + "%";
-        String sql = """
-            SELECT * 
-            FROM Listings 
-            WHERE UPPER(location) LIKE ? 
-            """;
+        String sql = BASE_SELECT + " WHERE UPPER(l.location) LIKE ?";
         List<Post> posts = new ArrayList<>();
         try (Connection conn = db.getConnection()) {
             // prepare sql
@@ -347,13 +335,10 @@ public class DbPostsRepository implements PostRepository {
     public List<Post> searchByLocationForUser(String location) {
         // Init
         String locationPattern = "%" + location.toUpperCase() + "%";
-        String sql = """
-            SELECT * 
-            FROM Listings 
-            WHERE (is_expired = 0) 
-                AND UPPER(location) LIKE ? 
-                AND LOWER(status) <> 'claimed'
-            """;
+        String sql = BASE_SELECT
+            + " WHERE l.is_expired = 0 AND l.is_archived = 0"
+            + " AND UPPER(l.location) LIKE ?"
+            + " AND LOWER(COALESCE(l.status, '')) <> 'claimed'";
         List<Post> posts = new ArrayList<>();
         try (Connection conn = db.getConnection()) {
             // prepare sql
@@ -397,6 +382,9 @@ public class DbPostsRepository implements PostRepository {
         post.setPhoto(rs.getString("photo"));
         post.setValueStatus(rs.getString("value_status"));
         post.setLocation(rs.getString("location"));
+        post.setExpired(rs.getInt("is_expired") == 1);
+        post.setArchived(rs.getInt("is_archived") == 1);
+        post.setOwnerUsername(rs.getString("owner_username"));
 
         return post;
     }
@@ -452,9 +440,10 @@ public class DbPostsRepository implements PostRepository {
         }
     }
 
+    // soft delete: mark post as archived instead of removing the row
     @Override
     public void deletePost(long listingId) {
-        String sql = "DELETE FROM Listings WHERE listing_id = ?";
+        String sql = "UPDATE Listings SET is_archived = 1 WHERE listing_id = ?";
 
         try (Connection conn = db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -471,7 +460,8 @@ public class DbPostsRepository implements PostRepository {
         String sql = """
             INSERT INTO Claims (listing_id, user_id, status)
             SELECT listing_id, ?, 'pending' FROM Listings WHERE
-            listing_id = ? 
+            listing_id = ?
+                AND is_archived = 0
                 AND LOWER(COALESCE(status, '')) <> 'claimed'
             ON CONFLICT(listing_id, user_id) DO NOTHING
             """;

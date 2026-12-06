@@ -34,12 +34,15 @@ public class BrowseListings extends JPanel {
 
     private static final int ACTIVE_TAB = 0;
     private static final int EXPIRED_TAB = 1;
+    private static final int ALL_TAB = 2;
     private final JScrollPane scrollPane;
     private final JTabbedPane tabbedPane;
     private final JPanel expiredListingsPanel;
     private final JScrollPane expiredScrollPane;
     private final JPanel expiredTabPanel;
     private final JLabel policeNoticeLabel;
+    private final JPanel allListingsPanel;
+    private final JScrollPane allScrollPane;
 
     private final JButton logoutButton;
     private final JButton electronicsButton;
@@ -237,6 +240,12 @@ public class BrowseListings extends JPanel {
         expiredTabPanel.add(policeNoticeLabel, BorderLayout.NORTH);
         expiredTabPanel.add(expiredScrollPane, BorderLayout.CENTER);
 
+        // admin all / archived tab (shown dynamically in updateAdminVisibility)
+        allListingsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
+        allScrollPane = new JScrollPane(allListingsPanel);
+        allScrollPane.getVerticalScrollBar().setUnitIncrement(25);
+        allScrollPane.getHorizontalScrollBar().setUnitIncrement(25);
+
         // center tabbed view for active and recently expired listings
         tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Current Listings", scrollPane);
@@ -244,7 +253,6 @@ public class BrowseListings extends JPanel {
         tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_TYPE, FlatClientProperties.TABBED_PANE_TAB_TYPE_CARD);
         tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_HAS_FULL_BORDER, true);
         tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_SHOW_TAB_SEPARATORS, true);
-//        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 42);
 
         // refresh only when user switches tabs while panel is visible
         tabbedPane.addChangeListener(event -> {
@@ -321,17 +329,24 @@ public class BrowseListings extends JPanel {
 
     private void makeSearch() {
         currentKeyword = searchField.getText();
+        int selectedTab = tabbedPane.getSelectedIndex();
         // filter whichever tab is currently active
-        if (tabbedPane.getSelectedIndex() == EXPIRED_TAB) {
+        if (selectedTab == EXPIRED_TAB) {
             renderPosts(
                     expiredListingsPanel,
                     postService.searchRecentlyExpiredForUser(currentKeyword, currentCategory, currentLocation),
                     false
             );
+        } else if (selectedTab == ALL_TAB) {
+            renderPosts(
+                    allListingsPanel,
+                    postService.searchAllForAdmin(currentKeyword, currentCategory, currentLocation),
+                    true
+            );
         } else {
             renderPosts(
                     listingsPanel,
-                    postService.search(currentKeyword, currentCategory, currentLocation),
+                    postService.searchActive(currentKeyword, currentCategory, currentLocation),
                     true
             );
         }
@@ -398,7 +413,7 @@ public class BrowseListings extends JPanel {
                 // set the user for the view claimants button
                 pc.setUser(currentUser);
                 pc.setClaimButton();
-                pc.setClaimVisible(allowClaim);
+                pc.setClaimVisible(allowClaim && !post.isArchived());
 
                 // add the comp
                 postComps.add(pc);
@@ -451,7 +466,7 @@ public class BrowseListings extends JPanel {
         if (tabbedPane.getSelectedIndex() != ACTIVE_TAB) {
             tabbedPane.setSelectedIndex(ACTIVE_TAB);
         }
-        this.allPosts = postService.findAll();
+        this.allPosts = postService.searchActive(null, null, null);
         setPosts(allPosts);
     }
 
@@ -463,6 +478,16 @@ public class BrowseListings extends JPanel {
 
         boolean isAdmin = (user != null && user.isAdmin());
         addPostPanel.setVisible(isAdmin);
+
+        // show the All / Archived tab only for admins
+        if (isAdmin && tabbedPane.getTabCount() == 2) {
+            tabbedPane.addTab("All / Archived", allScrollPane);
+        } else if (!isAdmin && tabbedPane.getTabCount() > 2) {
+            if (tabbedPane.getSelectedIndex() == ALL_TAB) {
+                tabbedPane.setSelectedIndex(ACTIVE_TAB);
+            }
+            tabbedPane.removeTabAt(ALL_TAB);
+        }
 
         headerPanel.revalidate();
         headerPanel.repaint();

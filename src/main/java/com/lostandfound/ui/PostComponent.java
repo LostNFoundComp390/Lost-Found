@@ -17,6 +17,12 @@ public class PostComponent extends JPanel {
     private final JButton claim = new JButton("Yours?");
     private final JButton edit = new JButton("Edit");
     private final JButton delete = new JButton("Delete");
+    private final Color archivedBadgeColor = new Color(185, 28, 28);
+    private final Color claimedBadgeColor = new Color(37, 99, 235);
+    private final Color expiredBadgeColor = new Color(180, 83, 9);
+    private final Color activeBadgeColor = new Color(21, 128, 61);
+    private final JLabel ownerLabel = new JLabel();
+    private final JLabel statusBadge = new JLabel();
     private String description;
     private boolean expanded = false;
 
@@ -80,6 +86,16 @@ public class PostComponent extends JPanel {
         // prep the header container
         secondHeader.add(categoryLabel, constraints(0,0,1,0,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
         secondHeader.add(locationLabel,constraints(1,0,1,1,GridBagConstraints.HORIZONTAL,GridBagConstraints.LINE_START));
+        secondHeader.add(ownerLabel, constraints(0,1,1,0,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
+        secondHeader.add(statusBadge, constraints(1,1,1,0,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
+
+        ownerLabel.setFont(myFont);
+        ownerLabel.setVisible(false);
+        statusBadge.setFont(myFont.deriveFont(Font.BOLD, 13f));
+        statusBadge.setOpaque(true);
+        statusBadge.setForeground(Color.WHITE);
+        statusBadge.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        statusBadge.setVisible(false);
 
         // prep the buttons container
         // claim MUST come first because some components wont have a more..
@@ -252,8 +268,46 @@ public class PostComponent extends JPanel {
     }
 
     public void setUser(User user){
-        claim.setEnabled(true);
         this.user = user;
+        boolean archived = post.isArchived();
+        claim.setEnabled(!archived);
+        edit.setVisible(!archived && control != null && control.canModifyPost(this.post));
+        delete.setVisible(!archived && control != null && control.canModifyPost(this.post));
+        refreshAdminInfo();
+    }
+
+    // show owner and status tag for admins across all tabs
+    private void refreshAdminInfo(){
+        boolean isAdmin = (this.user != null && this.user.isAdmin());
+        ownerLabel.setVisible(isAdmin);
+        statusBadge.setVisible(isAdmin);
+
+        if (isAdmin) {
+            String ownerName = (post.getOwnerUsername() != null && !post.getOwnerUsername().isBlank())
+                    ? post.getOwnerUsername()
+                    : "User #" + post.getOwnerID();
+            ownerLabel.setText("Owner: " + ownerName);
+
+            if (post.isArchived()) {
+                statusBadge.setText("DELETED / ARCHIVED");
+                statusBadge.setBackground(archivedBadgeColor);
+            } else if ("claimed".equalsIgnoreCase(post.getStatus())) {
+                statusBadge.setText("CLAIMED");
+                statusBadge.setBackground(claimedBadgeColor);
+            } else if (post.isExpired()) {
+                statusBadge.setText("EXPIRED");
+                statusBadge.setBackground(expiredBadgeColor);
+            } else {
+                statusBadge.setText("ACTIVE");
+                statusBadge.setBackground(activeBadgeColor);
+            }
+        }
+
+        if (post.isArchived()) {
+            claim.setVisible(false);
+            edit.setVisible(false);
+            delete.setVisible(false);
+        }
     }
 
     // change button

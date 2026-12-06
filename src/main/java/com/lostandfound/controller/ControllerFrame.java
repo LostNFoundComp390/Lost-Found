@@ -134,6 +134,9 @@ public class ControllerFrame extends JFrame {
         }
     }
 
+    /**
+     * Can only modify post if the owner id is the same as the user id, or user is and admin
+     */
     public boolean canModifyPost(Post post) {
         User user = UserSession.getInstance().getCurrentUser();
         if (user == null || post == null) {
