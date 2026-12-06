@@ -17,6 +17,9 @@ import com.lostandfound.ui.ViewClaimants;
 import javax.swing.*;
 import java.awt.*;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -25,9 +28,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 
 
 public class ControllerFrame extends JFrame {
+    private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
     public final String login = "LOGIN";
     public final String browsing = "BROWSING";
     private final ClaimService claimService;
@@ -123,6 +128,7 @@ public class ControllerFrame extends JFrame {
 
             // postComp needs a boolean to disable the button after a claim was submitted
             return true;
+
         }
     }
 
@@ -224,7 +230,7 @@ public class ControllerFrame extends JFrame {
 
         // Pre-filled form fields
         JTextField nameField = new JTextField(post.getName(), 20);
-        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags"};
+        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags","Misc"};
         JComboBox<String> categoryBox = new JComboBox<>(categories);
         categoryBox.setSelectedItem(post.getCategory());
 
@@ -257,6 +263,8 @@ public class ControllerFrame extends JFrame {
         formPanel.add(valueStatusField);
         formPanel.add(new JLabel("Description:"));
         formPanel.add(descScroll);
+
+        applyFont(formPanel);
 
         int result = JOptionPane.showConfirmDialog(
             this,
@@ -324,18 +332,113 @@ public class ControllerFrame extends JFrame {
 
     public void createNewPost() {
         // init components
+        DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        String postedDate = LocalDate.now(ZoneId.of("America/New_York")).format(datePattern);
+        int ownerID = UserSession.getInstance().getCurrentUser().getUserID();
+        String status = "unclaimed";
+
         JTextField nameField = new JTextField();
         JTextField locationField = new JTextField();
         JTextField expirationField = new JTextField();
         JTextField valueStatusField = new JTextField();
 
-        JTextArea descAreaField = new JTextArea();
-        descAreaField.setLineWrap(true);
-        descAreaField.setWrapStyleWord(true);
-        JScrollPane descScroll = new JScrollPane(descAreaField);
+        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags", "Misc"};
+        JComboBox<String> categoryBox = new JComboBox<>(categories);
 
-        JTextField photoField = new JTextField();
-        photoField.setEditable(false);
-        JButton browseImgBtn = new JButton("Set Image");
+        String[] validLocations = {"DMF","Crimson","Crim", "Hunt","RSU","Library", "Misc", "Max", "Maxwell"};
+        boolean hasValidLocation = false;
+
+        JTextArea descArea = new JTextArea();
+        descArea.setLineWrap(true);
+        descArea.setWrapStyleWord(true);
+        JScrollPane descScroll = new JScrollPane(descArea);
+
+
+        final File[] selectedImageFile = {null};
+        JPanel photoWrapper = buildImagePickerPanel(null, "Select Image...", selectedImageFile);
+
+        JPanel formPanel = new JPanel(new GridLayout(0, 2, 8, 8));
+        formPanel.add(new JLabel("Item name: "));
+        formPanel.add(nameField);
+        formPanel.add(new JLabel("Category: "));
+        formPanel.add(categoryBox);
+        formPanel.add(new JLabel("Location: "));
+        formPanel.add(locationField);
+        formPanel.add(new JLabel("Expiration Date (YYYY-MM-DD): "));
+        formPanel.add(expirationField);
+        formPanel.add(new JLabel("Image: "));
+        formPanel.add(photoWrapper);
+        formPanel.add(new JLabel("Value Status: "));
+        formPanel.add(valueStatusField);
+        formPanel.add(new JLabel("Description: "));
+        formPanel.add(descScroll);
+
+        applyFont(formPanel);
+
+        while (true) {
+            int result = JOptionPane.showConfirmDialog(this,
+                    formPanel,
+                    "Create Post",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if(result != JOptionPane.OK_OPTION){
+                return;
+            }
+
+            String valueStatus = valueStatusField.getText().trim();
+            String category = Objects.requireNonNull(categoryBox.getSelectedItem()).toString();
+            String name = nameField.getText().trim();
+            String desc = descArea.getText().trim();
+            String location = locationField.getText().trim();
+            String testLocation = location.toLowerCase();
+            String expiration = expirationField.getText().trim();
+
+            for(String loc : validLocations){
+                if(testLocation.contains(loc.toLowerCase())){
+                    hasValidLocation = true;
+                    break;
+                }
+            }
+
+            if(!hasValidLocation){
+                JOptionPane.showMessageDialog(this, "Location must mention a campus building! \n" +
+                        "(e.g DMF, RSU, Crim, Maxwell, Hunt Hall, or misc)");
+                continue;
+            }
+
+            if (name.isEmpty() || desc.isEmpty() || location.isEmpty() || expiration.isEmpty() || category.isEmpty() || valueStatus.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Fields cannot be empty!");
+                continue;
+            }
+
+            if (selectedImageFile[0] == null) {
+                JOptionPane.showMessageDialog(this, "Please select an image to represent this item.");
+                continue;
+            }
+
+            String finalPhotoName;
+            try {
+                finalPhotoName = savePostImage(selectedImageFile[0], null);
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "Failed to save new image, please try again later." + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // public Post(String status, String dateOfListing, String desc, String category, String name, String expirationDate, int ownerID, String photo,String valueStatus, String location)
+            Post post = new Post(status, postedDate, desc, category, name, expiration, ownerID, finalPhotoName, valueStatus, location);
+            // update the db
+            postService.createPost(post);
+            browsingPanel.refreshPosts();
+            JOptionPane.showMessageDialog(this, "Post Created!");
+            break;
+        }
+    }
+
+    private void applyFont(Component c) {
+        c.setFont(myFont);
+        if (c instanceof Container cont) {
+            for (Component child : cont.getComponents()) applyFont(child);
+        }
     }
 }

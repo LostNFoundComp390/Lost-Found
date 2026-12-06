@@ -97,4 +97,8 @@ public class PostService {
     public List<Post> search(String keyword, String category, String location) {
         return postRepo.search(keyword, category, location, isAdmin());
     }
+
+    public void createPost(Post post){
+        postRepo.save(post);
+    }
 }

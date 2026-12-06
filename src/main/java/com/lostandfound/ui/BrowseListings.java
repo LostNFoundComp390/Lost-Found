@@ -45,7 +45,7 @@ public class BrowseListings extends JPanel {
     private final JButton crimButton;
     private final JButton maxwellButton;
     private final JButton burnellButton;
-
+    private final JButton miscButton;
     private final JTextField searchField;
     private final JLabel searchLabel;
 
@@ -97,6 +97,7 @@ public class BrowseListings extends JPanel {
         electronicsButton = new JButton("Electronics");
         clothingsButton = new JButton("Clothing");
         bagsButton = new JButton("Bags");
+        miscButton = new JButton("Misc");
         resetButton = new JButton("Reset");
 
         dmfButton = new JButton("DMF");
@@ -121,9 +122,10 @@ public class BrowseListings extends JPanel {
         listModel.add(rsuButton, constraints(0,8,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(huntButton, constraints(0,9,1,1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(crimButton, constraints(0,10,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(maxwellButton, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
         listModel.add(burnellButton, constraints(0,11,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
-        listModel.add(resetButton, constraints(0, 12, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(maxwellButton, constraints(0,12,1,1,1,GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
+        listModel.add(miscButton,constraints(0,13,1,1,1,GridBagConstraints.BOTH,GridBagConstraints.LINE_START));
+        listModel.add(resetButton, constraints(0, 14, 1, 1,1, GridBagConstraints.BOTH, GridBagConstraints.LINE_START));
 
         // Action Listener to switch panels
         logoutButton.addActionListener(event -> {
@@ -183,6 +185,11 @@ public class BrowseListings extends JPanel {
         burnellButton.addActionListener(event ->{
             selectLocation("Burnell");
         });
+        miscButton.addActionListener(event -> {
+            currentCategory = null;
+            selectLocation("Misc");
+        });
+
 
 
         // Set up of right most button
@@ -234,6 +241,8 @@ public class BrowseListings extends JPanel {
 
         // Fonts
         logoutButton.setFont(myFont);
+        miscButton.setFont(myFont);
+        logoutButton.setFont(myFont.deriveFont(Font.BOLD));
 
     }
 
@@ -297,12 +306,12 @@ public class BrowseListings extends JPanel {
 
             button.setBackground(activeBg);
             button.setForeground(Color.WHITE);
-            button.setFont(current.deriveFont(Font.BOLD));
+            button.setFont(myFont.deriveFont(Font.BOLD));
         } else {
             // Restore the FlatLaf dark theme's default button colors
             button.setBackground(UIManager.getColor("Button.background"));
             button.setForeground(UIManager.getColor("Button.foreground"));
-            button.setFont(current.deriveFont(Font.PLAIN));
+            button.setFont(myFont.deriveFont(Font.PLAIN));
         }
     }
 
@@ -341,6 +350,13 @@ public class BrowseListings extends JPanel {
             }
 
         }
+
+        // just in case something has been missed along the way
+        // we do not want to apply font to the listings panel
+        applyFont(headerPanel);
+        applyFont(footerPanel);
+        applyFont(categoryPanel);
+        applyFont(addPostPanel);
 
         // update page
         listingsPanel.revalidate();
@@ -428,8 +444,14 @@ public class BrowseListings extends JPanel {
         allPosts.remove(post);
         makeSearch();
     }
-
     public void newPost(){
         controls.createNewPost();
+    }
+
+    private void applyFont(Component c) {
+        c.setFont(myFont);
+        if (c instanceof Container cont) {
+            for (Component child : cont.getComponents()) applyFont(child);
+        }
     }
 }
