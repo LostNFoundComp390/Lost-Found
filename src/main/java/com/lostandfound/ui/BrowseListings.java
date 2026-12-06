@@ -37,6 +37,7 @@ public class BrowseListings extends JPanel {
     private final JButton resetButton;
     private final JButton createPostButton;
     private final JButton searchButton;
+    private final JButton accountSettings;
 
     private final JButton dmfButton;
     private final JButton rsuButton;
@@ -90,6 +91,7 @@ public class BrowseListings extends JPanel {
         addPostPanel = new JPanel(new GridBagLayout());
 
         createPostButton = new JButton("+");
+        accountSettings = new JButton("Account Settings");
 
         searchButton = new JButton("Search");
         accessoriesButton = new JButton("Accessories");
@@ -189,11 +191,14 @@ public class BrowseListings extends JPanel {
             selectLocation("Misc");
         });
 
-
+        accountSettings.addActionListener(event -> {
+            controls.showAccountSettings();
+        });
 
         // Set up of right most button
         addPostPanel.setOpaque(false);
         addPostPanel.add(createPostButton, constraints(0,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
+        addPostPanel.add(accountSettings, constraints(1,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
 
         searchPanel.add(searchLabel, BorderLayout.WEST);
         searchPanel.add(searchField, BorderLayout.CENTER);
@@ -400,13 +405,15 @@ public class BrowseListings extends JPanel {
      */
     public void updateAdminVisibility() {
         User user = UserSession.getInstance().getCurrentUser();
-
         boolean isAdmin = (user != null && user.isAdmin());
-        addPostPanel.setVisible(isAdmin);
+        boolean isLoggedIn = (user != null);
+
+        createPostButton.setVisible(isAdmin);
+        accountSettings.setVisible(isLoggedIn);
+        addPostPanel.setVisible(isLoggedIn);
 
         headerPanel.revalidate();
         headerPanel.repaint();
-
         this.revalidate();
         this.repaint();
     }

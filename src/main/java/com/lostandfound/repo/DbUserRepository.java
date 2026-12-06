@@ -123,4 +123,19 @@ public class DbUserRepository implements UserRepository {
             throw new DataAccessException(e);
         }
     }
+    @Override
+    public void updateUsername(int userId, String newUsername) {
+        String sql = "UPDATE Users SET username = ? WHERE user_id = ?";
+
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, newUsername);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

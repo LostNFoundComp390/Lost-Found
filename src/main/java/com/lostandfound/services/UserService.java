@@ -54,7 +54,7 @@ public class UserService {
      * @param email
      * @throws RuntimeException if the user already exists
      */
-    void register(String role, String username, String password, String email){
+    public void register(String role, String username, String password, String email){
 
         if (!repo.exists(username)) {
             String hashedPassword = hashPassword(password);
@@ -77,7 +77,7 @@ public class UserService {
      * @throws UserNotFoundException
      * @throws IllegalArgumentException if username is empty
      */
-    void delete(String username) throws UserNotFoundException {
+    public void delete(String username) throws UserNotFoundException {
         if (username.isBlank()){throw new IllegalArgumentException("Username is empty");}
         if (!repo.exists(username)){throw new UserNotFoundException("User doesn't exist");}
 
@@ -89,5 +89,16 @@ public class UserService {
 
     private String hashPassword(String plaintext){
        return Password.hash(plaintext).withBcrypt().getResult();
+    }
+
+    public boolean changeUsername(User user, String newUsername) {
+        if (newUsername == null || newUsername.isBlank()) {
+            return false;
+        }
+        if (repo.exists(newUsername)) {
+            return false;
+        }
+        repo.updateUsername(user.getUserID(), newUsername);
+        return true;
     }
 }
