@@ -104,7 +104,7 @@ public class AccountSettings extends JPanel {
     private void changeUsername() {
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Change Username", true);
         dialog.setLayout(new GridBagLayout());
-        dialog.setSize(400, 150);
+        dialog.setSize(850, 350);
         dialog.setLocationRelativeTo(this);
 
         JTextField usernameField = new JTextField(20);
@@ -149,7 +149,7 @@ public class AccountSettings extends JPanel {
     private void deleteAccount() {
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Delete Account", true);
         dialog.setLayout(new GridBagLayout());
-        dialog.setSize(400, 180);
+        dialog.setSize(850, 350);
         dialog.setLocationRelativeTo(this);
 
         JTextField deleteAccountField = new JTextField(20);
