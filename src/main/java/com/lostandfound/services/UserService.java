@@ -1,6 +1,6 @@
 package com.lostandfound.services;
 
-import com.lostandfound.exception.UserNotFoundException;
+import com.lostandfound.exception.*;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
 import com.lostandfound.repo.UserRepository;
@@ -16,33 +16,40 @@ public class UserService {
 
     private final UserRepository repo;
 
-    public UserService(UserRepository repo){
-       this.repo = repo;
+    public UserService(UserRepository repo) {
+        this.repo = repo;
     }
 
     /**
      * Verifies the user logic credential is valid by checking
      * that the username exists, and that the plain text password
      * will match the hashed password stored when hashed.
+     *
      * @param username
      * @param password
-     * @return A {@link User} if credentials match, else {@code null}
+     * @return A {@link User} if credentials match
+     * @throws ValidationException if username or password is blank or null
+     * @throws AuthenticationException if credentials do not match
      */
     public User login(String username, String password) {
-        boolean verified = false;
-
-        if(username.isBlank() || password.isBlank()){return null;}
-        
-        User user = repo.findByUsername(username);
-        if (user != null) {
-
-            String hashFromDb = user.getPassword();
-            verified = Password.check(password, hashFromDb).withBcrypt();
-
-            if(verified) UserSession.getInstance().setCurrentUser(user);
+        if (isBlank(username) || isBlank(password)) {
+            throw new ValidationException("Username and password cannot be empty.");
         }
 
-        return verified ? user : null;
+        User user = repo.findByUsername(username);
+        if (user == null || !Password.check(password, user.getPassword()).withBcrypt()) {
+            throw new AuthenticationException("Username or password is incorrect!");
+        }
+
+        UserSession.getInstance().setCurrentUser(user);
+        return user;
+    }
+
+    /**
+     * Checks whether a username is not blank and not yet taken.
+     */
+    public boolean isUsernameAvailable(String username) {
+        return !isBlank(username) && !repo.exists(username);
     }
 
     /**
@@ -52,52 +59,76 @@ public class UserService {
      * @param username
      * @param password
      * @param email
-     * @throws RuntimeException if the user already exists
+     * @throws ValidationException if any required field is blank or null
+     * @throws DuplicateUserException if the user already exists
      */
-    public void register(String role, String username, String password, String email){
+    public void register(String role, String username, String password, String email) {
+        if (isBlank(role) || isBlank(username) || isBlank(password) || isBlank(email)) {
+            throw new ValidationException("All fields are required.");
+        }
 
         if (!repo.exists(username)) {
             String hashedPassword = hashPassword(password);
             User newUser = User.of(
-                role,
-                username,
-                hashedPassword,
-                email
+                    role,
+                    username,
+                    hashedPassword,
+                    email
             );
             repo.save(newUser);
-        }else {
-            throw new RuntimeException("User already exists");
+        } else {
+            throw new DuplicateUserException("User already exists");
         }
+
     }
 
     /**
      * Deletes user from system if it exists
      *
      * @param username
-     * @throws UserNotFoundException
-     * @throws IllegalArgumentException if username is empty
+     * @throws AuthorizationException if current user is not a logged-in admin
+     * @throws ValidationException if username is empty or null
+     * @throws UserNotFoundException if user doesn't exist
      */
-    public void delete(String username) throws UserNotFoundException {
-        if (username.isBlank()){throw new IllegalArgumentException("Username is empty");}
-        if (!repo.exists(username)){throw new UserNotFoundException("User doesn't exist");}
+    public void delete(String username) {
+        requireAdminSession();
 
+        if (isBlank(username)) {
+            throw new ValidationException("Username is empty");
+        }
+        if (!repo.exists(username)) {
+            throw new UserNotFoundException("User doesn't exist");
+        }
         repo.delete(username);
-
     }
 
+    private void requireAdminSession() {
+        User current = UserSession.getInstance().getCurrentUser();
+        if (current == null) {
+            throw new AuthorizationException("Your session has expired. Please log in again.");
+        }
+        if (!current.isAdmin()) {
+            throw new AuthorizationException("Admin privileges are required for this action.");
+        }
+    }
 
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
 
-    private String hashPassword(String plaintext){
-       return Password.hash(plaintext).withBcrypt().getResult();
+    private String hashPassword(String plaintext) {
+        return Password.hash(plaintext).withBcrypt().getResult();
     }
 
     public boolean changeUsername(User user, String newUsername) {
-        if (newUsername == null || newUsername.isBlank()) {
+        if (isBlank(newUsername)) {
             return false;
         }
+
         if (repo.exists(newUsername)) {
             return false;
         }
+
         repo.updateUsername(user.getUserID(), newUsername);
         return true;
     }
