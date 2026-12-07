@@ -11,24 +11,34 @@ import java.util.List;
 
 public class PostService {
     private final PostRepository postRepo;
+
     public PostService(PostRepository postRepo){
         this.postRepo = postRepo;
     }
 
+    /**
+     * Allows guests to use search methods while being redirected to
+     * login page for other stuff such as claiming posts.
+     */
+    private boolean isAdmin() {
+        User user = UserSession.getInstance().getCurrentUser();
+        return user != null && user.isAdmin();
+    }
+
     public List<Post> findAll() {
-        boolean isAdmin = requireLoggedInUser().isAdmin();
+        boolean isAdmin = isAdmin();
         return isAdmin
             ? postRepo.findAll()
             : postRepo.findAllForUser();
     }
 
     public List<Post> searchByKeyword(String keyword) {
-        boolean isAdmin = requireLoggedInUser().isAdmin();
-        if(keyword == null || keyword.isBlank()) {
+        boolean isAdmin = isAdmin();
+        if (keyword == null || keyword.isBlank()) {
             return isAdmin
                 ? postRepo.findAll()
                 : postRepo.findAllForUser();
-        }else{
+        } else {
             return isAdmin
                 ? postRepo.searchByKeyword(keyword)
                 : postRepo.searchByKeywordForUser(keyword);
@@ -36,12 +46,12 @@ public class PostService {
     }
 
     public List<Post> searchByLocation(String location){
-        boolean isAdmin = requireLoggedInUser().isAdmin();
-        if(location == null || location.isBlank()){
+        boolean isAdmin = isAdmin();
+        if (location == null || location.isBlank()) {
             return isAdmin
                     ? postRepo.findAll()
                     : postRepo.findAllForUser();
-        }else{
+        } else {
             return isAdmin
                     ? postRepo.searchByLocation(location)
                     : postRepo.searchByLocationForUser(location);
@@ -68,17 +78,21 @@ public class PostService {
             throw new ValidationException("Post does not exist.");
         }
         requireOwnerOrAdmin(user, post);
+        if (post.isDeleted()) {
+            throw new ValidationException("Post is already deleted.");
+        }
         postRepo.deletePost(postID);
     }
 
+    // Credit: Nina — admin-only restore for soft-deleted posts
     public void restorePost(long postID) {
-        User user = requireLoggedInUser();
-        if (!user.isAdmin()) {
-            throw new AuthorizationException("Only admins can restore deleted posts.");
-        }
+        requireAdmin();
         Post post = postRepo.findById(postID);
         if (post == null) {
             throw new ValidationException("Post does not exist.");
+        }
+        if (!post.isDeleted()) {
+            throw new ValidationException("Post is not deleted.");
         }
         postRepo.restorePost(postID);
     }
@@ -91,20 +105,40 @@ public class PostService {
         return user;
     }
 
+    private void requireAdmin() {
+        if (!requireLoggedInUser().isAdmin()) {
+            throw new AuthorizationException("Admin privileges are required for this action.");
+        }
+    }
+
     private void requireOwnerOrAdmin(User user, Post post) {
         if (!user.isAdmin() && post.getOwnerID() != user.getUserID()) {
             throw new AuthorizationException("You can only modify your own posts.");
         }
     }
 
-    public List<Post> search(String keyword, String category, String location, String statusFilter) {
-        User currentUser = UserSession.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            throw new AuthorizationException("No logged-in user.");
-        }
+    public List<Post> search(String keyword, String category, String location) {
+        return postRepo.search(keyword, category, location, isAdmin());
+    }
 
-        boolean isAdmin = currentUser.isAdmin();
-        return postRepo.search(keyword, category, location, statusFilter, isAdmin);
+    public List<Post> search(String keyword, String category, String location, String statusFilter) {
+        return postRepo.search(keyword, category, location, statusFilter, isAdmin());
+    }
+
+    // active, unclaimed, non-deleted posts (same tab 1 view for users, guests, and admins)
+    public List<Post> searchActive(String keyword, String category, String location) {
+        return postRepo.search(keyword, category, location, false);
+    }
+
+    // Credit: Nina — all posts including claimed, expired, and deleted with status filtering (admin "All" tab)
+    public List<Post> searchAllForAdmin(String keyword, String category, String location, String statusFilter) {
+        requireAdmin();
+        return postRepo.search(keyword, category, location, statusFilter, true);
+    }
+
+    // unclaimed posts expired within the last month for the police custody tab
+    public List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location) {
+        return postRepo.searchRecentlyExpiredForUser(keyword, category, location);
     }
 
     public void createPost(Post post){
