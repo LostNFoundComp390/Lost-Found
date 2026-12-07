@@ -71,6 +71,18 @@ public class PostService {
         postRepo.deletePost(postID);
     }
 
+    public void restorePost(long postID) {
+        User user = requireLoggedInUser();
+        if (!user.isAdmin()) {
+            throw new AuthorizationException("Only admins can restore deleted posts.");
+        }
+        Post post = postRepo.findById(postID);
+        if (post == null) {
+            throw new ValidationException("Post does not exist.");
+        }
+        postRepo.restorePost(postID);
+    }
+
     private User requireLoggedInUser() {
         User user = UserSession.getInstance().getCurrentUser();
         if (user == null) {
@@ -85,14 +97,14 @@ public class PostService {
         }
     }
 
-    public List<Post> search(String keyword, String category, String location) {
+    public List<Post> search(String keyword, String category, String location, String statusFilter) {
         User currentUser = UserSession.getInstance().getCurrentUser();
         if (currentUser == null) {
             throw new AuthorizationException("No logged-in user.");
         }
 
         boolean isAdmin = currentUser.isAdmin();
-        return postRepo.search(keyword, category, location, isAdmin);
+        return postRepo.search(keyword, category, location, statusFilter, isAdmin);
     }
 
     public void createPost(Post post){

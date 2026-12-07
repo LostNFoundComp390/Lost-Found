@@ -157,12 +157,21 @@ public class DbPostsRepository implements PostRepository {
     }
 
     @Override
-    public List<Post> search(String keyword, String category, String location, boolean isAdmin) {
+    public List<Post> search(String keyword, String category, String location, String statusFilter, boolean isAdmin) {
         StringBuilder sql = new StringBuilder("SELECT * FROM Listings WHERE 1=1");
         List<String> params = new ArrayList<>();
 
         if (!isAdmin) {
-            sql.append(" AND is_expired = 0 AND status <> 'claimed'");
+            sql.append(" AND is_expired = 0 AND LOWER(COALESCE(status, '')) <> 'claimed' AND COALESCE(is_deleted, 0) = 0");
+        } else {
+            String filter = (statusFilter == null) ? "ALL" : statusFilter.trim().toUpperCase();
+            switch (filter) {
+                case "UNCLAIMED" -> sql.append(" AND COALESCE(is_deleted, 0) = 0 AND is_expired = 0 AND LOWER(COALESCE(status, 'unclaimed')) = 'unclaimed'");
+                case "CLAIMED"   -> sql.append(" AND COALESCE(is_deleted, 0) = 0 AND LOWER(COALESCE(status, '')) = 'claimed'");
+                case "EXPIRED"   -> sql.append(" AND COALESCE(is_deleted, 0) = 0 AND is_expired = 1");
+                case "DELETED"   -> sql.append(" AND COALESCE(is_deleted, 0) = 1");
+                default          -> sql.append(" AND COALESCE(is_deleted, 0) = 0");
+            }
         }
 
         if (keyword != null && !keyword.isBlank()) {
@@ -201,7 +210,6 @@ public class DbPostsRepository implements PostRepository {
                 }
             }
         } catch (SQLException e) {
-            // Todo: will return DataAccessException after global error handling
             throw new RuntimeException("Error searching posts", e);
         }
         return results;
@@ -332,11 +340,10 @@ public class DbPostsRepository implements PostRepository {
         // Init
         String locationPattern = "%" + location.toUpperCase() + "%";
         String sql = """
-            SELECT * 
-            FROM Listings 
-            WHERE (is_expired = 0) 
-                AND UPPER(location) LIKE ? 
-                AND LOWER(status) <> 'claimed'
+            SELECT * FROM Listings
+            WHERE is_expired = 0
+              AND LOWER(COALESCE(status, '')) <> 'claimed'
+              AND COALESCE(is_deleted, 0) = 0
             """;
         List<Post> posts = new ArrayList<>();
         try (Connection conn = db.getConnection()) {
@@ -381,6 +388,8 @@ public class DbPostsRepository implements PostRepository {
         post.setPhoto(rs.getString("photo"));
         post.setValueStatus(rs.getString("value_status"));
         post.setLocation(rs.getString("location"));
+        post.setExpired(rs.getInt("is_expired") == 1);
+        post.setDeleted(rs.getInt("is_deleted") == 1);
 
         return post;
     }
@@ -438,7 +447,20 @@ public class DbPostsRepository implements PostRepository {
 
     @Override
     public void deletePost(long listingId) {
-        String sql = "DELETE FROM Listings WHERE listing_id = ?";
+        String sql = "UPDATE Listings SET is_deleted = 1 WHERE listing_id = ?";
+
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, listingId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
+    }
+
+    @Override
+    public void restorePost(long listingId) {
+        String sql = "UPDATE Listings SET is_deleted = 0 WHERE listing_id = ?";
 
         try (Connection conn = db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

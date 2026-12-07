@@ -3,6 +3,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
+
+
 public class Post {
     // Initialization
     private String status;
@@ -17,6 +19,8 @@ public class Post {
     private String photo;
     private String valueStatus;
     private String location;
+    private boolean isExpired;
+    private boolean isDeleted;
     private final DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
 
@@ -190,6 +194,22 @@ public class Post {
     public void setLocation(String location){
         this.location = location;
     }
+
+
+    // Add these getters and setters right here:
+    public boolean isExpired() {
+        return isExpired;
+    }
+    public void setExpired(boolean expired) {
+        this.isExpired = expired;
+    }
+    public boolean isDeleted() {
+        return isDeleted;
+    }
+    public void setDeleted(boolean deleted) {
+        this.isDeleted = deleted;
+    }
+
 
     // Override the toString function so I can read this data
     @Override

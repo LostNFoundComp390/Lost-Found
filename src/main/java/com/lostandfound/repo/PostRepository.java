@@ -29,6 +29,8 @@ public interface PostRepository {
 
     void deletePost(long listingID);
 
+    void restorePost(long listingID);
+
     List<Post> searchByKeywordForUser(String keyword);
 
     List<Post> searchByKeyword(String keyword);
@@ -48,5 +50,5 @@ public interface PostRepository {
 
     void updateExpiredStatus();
 
-    List<Post> search(String keyword, String category, String location, boolean isAdmin);
+    List<Post> search(String keyword, String category, String location, String statusFilter, boolean isAdmin);
 }

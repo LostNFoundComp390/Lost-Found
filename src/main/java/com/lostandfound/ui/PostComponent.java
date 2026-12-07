@@ -88,8 +88,16 @@ public class PostComponent extends JPanel {
         buttonsContainer.add(edit, constraints(0,1,1,1,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
         buttonsContainer.add(delete, constraints(1,1,1,0,GridBagConstraints.NONE,GridBagConstraints.LINE_START));
         delete.setFont(myFont);
-        delete.addActionListener(event -> openDelete());
+        if (this.post.isDeleted()) {
+            delete.setText("Restore");
+            delete.addActionListener(event -> openRestore());
+        } else {
+            delete.setText("Delete");
+            delete.addActionListener(event -> openDelete());
+        }
         delete.setVisible(control != null && control.canModifyPost(this.post));
+
+
         // contain the description and the button
         // Put the button below the description
         descriptionContainer.add(descriptionArea, constraints(0,1,1,1,GridBagConstraints.HORIZONTAL,GridBagConstraints.LINE_START));
@@ -198,6 +206,12 @@ public class PostComponent extends JPanel {
     private void  openDelete() {
         if (control != null) {
             control.deletePost(this.post);
+        }
+    }
+
+    private void openRestore() {
+        if (control != null) {
+            control.restorePost(this.post);
         }
     }
 

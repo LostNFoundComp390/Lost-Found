@@ -142,50 +142,50 @@ public class ControllerFrame extends JFrame {
     }
 
     /**
-     * Reusable UI component for selecting an image file and displaying a thumbnail preview.
-     *
-     * @param existingPhotoPath Existing filename (for Edit Post) or null (for Create Post)
-     * @param buttonLabel       Button text (e.g., "Select Image..." or "Change Image...")
-     * @param selectedFileOut   Single-element File array that receives the chosen File
-     * @return JPanel containing the thumbnail preview, filename field, and browse button
-     */
-    public JPanel buildImagePickerPanel(String existingPhotoPath, String buttonLabel, final File[] selectedFileOut) {
+         * Reusable UI component for selecting an image file and displaying a thumbnail preview.
+         *
+         * @param existingPhotoPath Existing filename (for Edit Post) or null (for Create Post)
+         * @param buttonLabel       Button text (e.g., "Select Image..." or "Change Image...")
+         * @param selectedFileOut   Single-element File array that receives the chosen File
+         * @return JPanel containing the thumbnail preview, filename field, and browse button
+         */
+        public JPanel buildImagePickerPanel(String existingPhotoPath, String buttonLabel, final File[] selectedFileOut) {
         JTextField photoField = new JTextField(existingPhotoPath != null ? existingPhotoPath : "", 14);
-        photoField.setEditable(false);
+            photoField.setEditable(false);
 
-        JButton browseImageBtn = new JButton(buttonLabel);
+            JButton browseImageBtn = new JButton(buttonLabel);
         JLabel imagePreview = new JLabel();
         imagePreview.setPreferredSize(new Dimension(80, 80));
         imagePreview.setBorder(BorderFactory.createLineBorder(Color.GRAY));
         imagePreview.setHorizontalAlignment(SwingConstants.CENTER);
 
         // Load current image thumbnail if one already exists
-        if (existingPhotoPath != null && !existingPhotoPath.trim().isEmpty()) {
+            if (existingPhotoPath != null && !existingPhotoPath.trim().isEmpty()) {
             String firstPhoto = existingPhotoPath.split(",")[0].trim();
-            File existingFile = new File("images/" + firstPhoto);
-            if (existingFile.exists()) {
-                Image scaled = new ImageIcon(existingFile.getAbsolutePath())
-                        .getImage()
-                        .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
-                imagePreview.setIcon(new ImageIcon(scaled));
+                File existingFile = new File("images/" + firstPhoto);
+                if (existingFile.exists()) {
+                    Image scaled = new ImageIcon(existingFile.getAbsolutePath())
+                            .getImage()
+                            .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+                    imagePreview.setIcon(new ImageIcon(scaled));
+                }
             }
-        }
 
         browseImageBtn.addActionListener(e -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle("Select Item Image");
-            chooser.setFileFilter(new FileNameExtensionFilter("Image Files (JPG, PNG, GIF)", "jpg", "jpeg", "png", "gif"));
+                JFileChooser chooser = new JFileChooser();
+                chooser.setDialogTitle("Select Item Image");
+                chooser.setFileFilter(new FileNameExtensionFilter("Image Files (JPG, PNG, GIF)", "jpg", "jpeg", "png", "gif"));
 
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
                 selectedFileOut[0] = chooser.getSelectedFile();
                 photoField.setText(selectedFileOut[0].getName());
 
                 Image scaled = new ImageIcon(selectedFileOut[0].getAbsolutePath())
-                        .getImage()
-                        .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
-                imagePreview.setIcon(new ImageIcon(scaled));
-            }
-        });
+                            .getImage()
+                            .getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+                    imagePreview.setIcon(new ImageIcon(scaled));
+                }
+            });
 
         JPanel photoControlPanel = new JPanel(new BorderLayout(5, 5));
         photoControlPanel.add(photoField, BorderLayout.CENTER);
@@ -287,12 +287,12 @@ public class ControllerFrame extends JFrame {
             }
 
             String finalPhotoName;
-            try {
-                finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+                try {
+                    finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
+                } catch (IOException ex) {
+                    JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
 
             // Update the Post object in memory
             post.setName(newName);
@@ -328,6 +328,29 @@ public class ControllerFrame extends JFrame {
             postService.deletePost(post.getProductID());
             browsingPanel.removePost(post);
             JOptionPane.showMessageDialog(this, "Post deleted!");
+        }
+    }
+
+    public void restorePost(Post post) {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null || !currentUser.isAdmin()) {
+            JOptionPane.showMessageDialog(this, "Only admins can restore deleted posts.");
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to restore \"" + post.getName() + "\"?",
+                "Restore Post",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            postService.restorePost(post.getProductID());
+            post.setDeleted(false);
+            browsingPanel.refreshPosts();
+            JOptionPane.showMessageDialog(this, "Post restored!");
         }
     }
 
