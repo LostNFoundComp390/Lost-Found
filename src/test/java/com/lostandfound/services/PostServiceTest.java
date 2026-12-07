@@ -75,12 +75,16 @@ class PostServiceTest {
     }
 
     @Test
-    void findAll_NoLoggedInUser_ThrowsAuthorizationException() {
+    void findAll_AsGuest_CallsUserRepoMethod() {
         UserSession.getInstance().setCurrentUser(null);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.findAllForUser()).thenReturn(expected);
 
-        assertThrows(AuthorizationException.class, () -> postService.findAll());
+        List<Post> result = postService.findAll();
 
-        verifyNoInteractions(postRepo);
+        assertEquals(expected, result);
+        verify(postRepo).findAllForUser();
+        verify(postRepo, never()).findAll();
     }
 
     @Test
@@ -240,21 +244,29 @@ class PostServiceTest {
     }
 
     @Test
-    void searchByKeyword_NoLoggedInUser_ThrowsAuthorizationException() {
+    void searchByKeyword_AsGuest_CallsUserSearch() {
         UserSession.getInstance().setCurrentUser(null);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByKeywordForUser("AirPods")).thenReturn(expected);
 
-        assertThrows(AuthorizationException.class, () -> postService.searchByKeyword("AirPods"));
+        List<Post> result = postService.searchByKeyword("AirPods");
 
-        verifyNoInteractions(postRepo);
+        assertEquals(expected, result);
+        verify(postRepo).searchByKeywordForUser("AirPods");
+        verify(postRepo, never()).searchByKeyword(anyString());
     }
 
     @Test
-    void searchByLocation_NoLoggedInUser_ThrowsAuthorizationException() {
+    void searchByLocation_AsGuest_CallsUserSearch() {
         UserSession.getInstance().setCurrentUser(null);
+        List<Post> expected = List.of(mock(Post.class));
+        when(postRepo.searchByLocationForUser("Burnell")).thenReturn(expected);
 
-        assertThrows(AuthorizationException.class, () -> postService.searchByLocation("Burnell"));
+        List<Post> result = postService.searchByLocation("Burnell");
 
-        verifyNoInteractions(postRepo);
+        assertEquals(expected, result);
+        verify(postRepo).searchByLocationForUser("Burnell");
+        verify(postRepo, never()).searchByLocation(anyString());
     }
 
     @Test

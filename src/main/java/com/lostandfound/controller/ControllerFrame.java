@@ -1,13 +1,14 @@
 package com.lostandfound.controller;
 
-
+import com.lostandfound.exception.AppException;
 import com.lostandfound.exception.AuthorizationException;
+import com.lostandfound.exception.ValidationException;
 import com.lostandfound.model.Claim;
 import com.lostandfound.model.Post;
 import com.lostandfound.model.User;
 import com.lostandfound.model.UserSession;
-import com.lostandfound.services.PostService;
 import com.lostandfound.services.ClaimService;
+import com.lostandfound.services.PostService;
 import com.lostandfound.services.UserService;
 import com.lostandfound.ui.AccountSettings;
 import com.lostandfound.ui.BrowseListings;
@@ -15,21 +16,19 @@ import com.lostandfound.ui.LoginUI;
 import com.lostandfound.ui.ViewClaimants;
 
 import javax.swing.*;
-import java.awt.*;
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.*;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
-
 
 public class ControllerFrame extends JFrame {
     private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
@@ -45,23 +44,19 @@ public class ControllerFrame extends JFrame {
     private AccountSettings accountSettingsPanel;
 
 
-
-
-    public ControllerFrame(UserService userService, PostService postService, ClaimService claimServ) {
+    public ControllerFrame(UserService userService, PostService postService, ClaimService claimService) {
         // Initialization
         cardLayout = new CardLayout();
         mainPanel = new JPanel((cardLayout));
-        this.claimService = claimServ;
+        this.claimService = claimService;
         this.postService = postService;
 
         setTitle("Lost-Found");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(500, 500));
 
-
         // Passing this instance of the controller frame to the login class so they may talk to each other
         // This initializes an instance of the login screen
-
         loginPanel = new LoginUI(this, userService);
         browsingPanel = new BrowseListings(this, userService, postService);
         accountSettingsPanel = new AccountSettings(this, userService);
@@ -89,7 +84,8 @@ public class ControllerFrame extends JFrame {
         UserSession.getInstance().logout();
         // log out
         cardLayout.show(mainPanel, login);
-        pack();
+        // fills the screen
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
     public void showBrowsing() {
@@ -136,17 +132,15 @@ public class ControllerFrame extends JFrame {
 
             // postComp needs a boolean to disable the button after a claim was submitted
             return true;
-
         }
     }
 
+    /**
+     * Can only modify post if the owner id is the same as the user id, or user is an admin
+     */
     public boolean canModifyPost(Post post) {
         User user = UserSession.getInstance().getCurrentUser();
-        if (user == null) {
-            throw new AuthorizationException("You MUST be logged in to perform this action!");
-        }
-
-        if (post == null) {
+        if (user == null || post == null) {
             return false;
         }
         return user.getUserID() == post.getOwnerID() || user.isAdmin();
@@ -187,7 +181,7 @@ public class ControllerFrame extends JFrame {
             chooser.setDialogTitle("Select Item Image");
             chooser.setFileFilter(new FileNameExtensionFilter("Image Files (JPG, PNG, GIF)", "jpg", "jpeg", "png", "gif"));
 
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            if (chooser.showOpenDialog(browseImageBtn) == JFileChooser.APPROVE_OPTION) {
                 selectedFileOut[0] = chooser.getSelectedFile();
                 photoField.setText(selectedFileOut[0].getName());
 
@@ -215,9 +209,8 @@ public class ControllerFrame extends JFrame {
      * @param selectedFile  The File chosen by the user (null if no new file was picked)
      * @param fallbackPhoto Existing photo filename to retain if selectedFile is null (or null for new posts)
      * @return The saved unique filename, or fallbackPhoto if no new file was selected
-     * @throws IOException If copying the file fails
      */
-    public String savePostImage(File selectedFile, String fallbackPhoto) throws IOException {
+    public String savePostImage(File selectedFile, String fallbackPhoto) {
         if (selectedFile == null) {
             return fallbackPhoto;
         }
@@ -229,26 +222,31 @@ public class ControllerFrame extends JFrame {
 
         String uniqueFileName = System.currentTimeMillis() + "_" + selectedFile.getName();
         Path destination = Paths.get(imagesDir.getAbsolutePath(), uniqueFileName);
-        Files.copy(selectedFile.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            Files.copy(selectedFile.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ex) {
+            throw new AppException("Failed to save new image: " + ex.getMessage(), ex);
+        }
 
         return uniqueFileName;
     }
 
     public void editPost(Post post) {
+        if (UserSession.getInstance().getCurrentUser() == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
         if (!canModifyPost(post)) {
-            JOptionPane.showMessageDialog(this, "You can only edit your own posts.");
-            return;
+            throw new AuthorizationException("You can only edit your own posts.");
         }
 
         // Pre-filled form fields
         JTextField nameField = new JTextField(post.getName(), 20);
-        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags","Misc"};
+        String[] categories = {"Accessories", "Electronics", "Clothing", "Bags", "Misc"};
         JComboBox<String> categoryBox = new JComboBox<>(categories);
         categoryBox.setSelectedItem(post.getCategory());
 
         JTextField locationField = new JTextField(post.getLocation(), 20);
         JTextField expirationField = new JTextField(post.getStringExpiration(), 20);
-        //JTextField photoField = new JTextField(post.getPhoto() != null ? post.getPhoto() : "", 20);
         JTextField valueStatusField = new JTextField(post.getValueStatus() != null ? post.getValueStatus() : "Standard", 20);
 
         JTextArea descArea = new JTextArea(post.getDesc(), 2, 20);
@@ -278,32 +276,24 @@ public class ControllerFrame extends JFrame {
 
         applyFont(formPanel);
 
-        int result = JOptionPane.showConfirmDialog(
-                this,
-                formPanel,
-                "Edit Post",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
-        );
+        JDialog dialog = new JDialog(this, "Edit Post", true);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setLayout(new BorderLayout(10, 10));
 
-        if (result == JOptionPane.OK_OPTION) {
+        JButton saveButton = new JButton("Save Changes");
+        JButton cancelButton = new JButton("Cancel");
+
+        saveButton.addActionListener(e -> {
             String newName = nameField.getText().trim();
             String newDesc = descArea.getText().trim();
             String newLocation = locationField.getText().trim();
             String newExp = expirationField.getText().trim();
 
             if (newName.isEmpty() || newDesc.isEmpty() || newLocation.isEmpty() || newExp.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Name, location, expiration date, and description cannot be empty.");
-                return;
+                throw new ValidationException("Name, location, expiration date, and description cannot be empty.");
             }
 
-            String finalPhotoName;
-            try {
-                finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Failed to save new image: " + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            String finalPhotoName = savePostImage(selectedImageFile[0], post.getPhoto());
 
             // Update the Post object in memory
             post.setName(newName);
@@ -317,22 +307,39 @@ public class ControllerFrame extends JFrame {
             // Persist to SQLite and refresh UI
             postService.updatePost(post);
             browsingPanel.refreshPosts();
+            dialog.dispose();
             JOptionPane.showMessageDialog(this, "Post updated!");
-        }
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
+        buttonPanel.add(saveButton);
+        buttonPanel.add(cancelButton);
+        applyFont(buttonPanel);
+
+        dialog.add(formPanel, BorderLayout.CENTER);
+        dialog.add(buttonPanel, BorderLayout.SOUTH);
+        dialog.getRootPane().setDefaultButton(saveButton);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     public void deletePost(Post post) {
+        if (UserSession.getInstance().getCurrentUser() == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
         if (!canModifyPost(post)) {
-            JOptionPane.showMessageDialog(this, "You can only delete your own posts.");
-            return;
+            throw new AuthorizationException("You can only delete your own posts.");
         }
 
         int confirm = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete \"" + post.getName() + "\"?",
-                "Delete Post",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
+            this,
+            "Are you sure you want to delete \"" + post.getName() + "\"?",
+            "Delete Post",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
         );
 
         if (confirm == JOptionPane.YES_OPTION) {
@@ -342,11 +349,44 @@ public class ControllerFrame extends JFrame {
         }
     }
 
+    // Credit: Nina — restores a soft-deleted post back to its active/original view
+    public void restorePost(Post post) {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthorizationException("You MUST be logged in to perform this action!");
+        }
+        if (!currentUser.isAdmin()) {
+            throw new AuthorizationException("Only admins can restore deleted posts.");
+        }
+        if (post == null) {
+            throw new ValidationException("Post cannot be null.");
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to restore \"" + post.getName() + "\"?",
+                "Restore Post",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            postService.restorePost(post.getProductID());
+            post.setDeleted(false);
+            browsingPanel.refreshPosts();
+            JOptionPane.showMessageDialog(this, "Post restored!");
+        }
+    }
+
     public void createNewPost() {
         // init components
         DateTimeFormatter datePattern = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         String postedDate = LocalDate.now(ZoneId.of("America/New_York")).format(datePattern);
-        int ownerID = UserSession.getInstance().getCurrentUser().getUserID();
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthorizationException("You MUST be logged in to create a post!");
+        }
+        int ownerID = currentUser.getUserID();
         String status = "unclaimed";
 
         JTextField nameField = new JTextField();
@@ -357,14 +397,13 @@ public class ControllerFrame extends JFrame {
         String[] categories = {"Accessories", "Electronics", "Clothing", "Bags", "Misc"};
         JComboBox<String> categoryBox = new JComboBox<>(categories);
 
-        String[] validLocations = {"DMF","Crimson","Crim", "Hunt","RSU","Library", "Misc", "Max", "Maxwell"};
+        String[] validLocations = {"DMF", "Crimson", "Crim", "Hunt", "RSU", "Library", "Misc", "Max", "Maxwell"};
         boolean hasValidLocation = false;
 
         JTextArea descArea = new JTextArea();
         descArea.setLineWrap(true);
         descArea.setWrapStyleWord(true);
         JScrollPane descScroll = new JScrollPane(descArea);
-
 
         final File[] selectedImageFile = {null};
         JPanel photoWrapper = buildImagePickerPanel(null, "Select Image...", selectedImageFile);
@@ -394,7 +433,7 @@ public class ControllerFrame extends JFrame {
                     JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE);
 
-            if(result != JOptionPane.OK_OPTION){
+            if (result != JOptionPane.OK_OPTION) {
                 return;
             }
 
@@ -406,14 +445,14 @@ public class ControllerFrame extends JFrame {
             String testLocation = location.toLowerCase();
             String expiration = expirationField.getText().trim();
 
-            for(String loc : validLocations){
-                if(testLocation.contains(loc.toLowerCase())){
+            for (String loc : validLocations) {
+                if (testLocation.contains(loc.toLowerCase())) {
                     hasValidLocation = true;
                     break;
                 }
             }
 
-            if(!hasValidLocation){
+            if (!hasValidLocation) {
                 JOptionPane.showMessageDialog(this, "Location must mention a campus building! \n" +
                         "(e.g DMF, RSU, Crim, Maxwell, Hunt Hall, or misc)");
                 continue;
@@ -429,17 +468,9 @@ public class ControllerFrame extends JFrame {
                 continue;
             }
 
-            String finalPhotoName;
-            try {
-                finalPhotoName = savePostImage(selectedImageFile[0], null);
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Failed to save new image, please try again later." + ex.getMessage(), "Image Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            String finalPhotoName = savePostImage(selectedImageFile[0], null);
 
-            // public Post(String status, String dateOfListing, String desc, String category, String name, String expirationDate, int ownerID, String photo,String valueStatus, String location)
             Post post = new Post(status, postedDate, desc, category, name, expiration, ownerID, finalPhotoName, valueStatus, location);
-            // update the db
             postService.createPost(post);
             browsingPanel.refreshPosts();
             JOptionPane.showMessageDialog(this, "Post Created!");

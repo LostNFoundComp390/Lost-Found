@@ -54,7 +54,6 @@ public class DatabaseInitializer {
         }
     }
 
-
     private static void createListingsTable(Connection conn) {
         String sql = """
             CREATE TABLE IF NOT EXISTS Listings (
@@ -69,6 +68,7 @@ public class DatabaseInitializer {
                 expiration_date TEXT,
                 value_status TEXT,
                 is_expired INTEGER DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
                 user_id INTEGER NOT NULL,
                 claimer_id INTEGER,
                 FOREIGN KEY(user_id) REFERENCES Users(user_id),
@@ -81,6 +81,12 @@ public class DatabaseInitializer {
             throw new RuntimeException(e);
         }
 
+        // Credit: Nina — safely add is_deleted if the SQLite database file already existed
+        try (Statement st = conn.createStatement()) {
+            st.execute("ALTER TABLE Listings ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0");
+        } catch (SQLException ignored) {
+            // Column already exists
+        }
     }
 
     private static void createClaimsTable(Connection conn){
@@ -111,7 +117,6 @@ public class DatabaseInitializer {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-
     }
 
     private static void addMockUsers(Connection conn) {
@@ -128,7 +133,6 @@ public class DatabaseInitializer {
             {"Admin", "Sam", "CampusAdmin1", "sam_admin@campus.edu"},
             {"User", "Casey", "letmeinplease", "casey@campus.edu"}
         };
-
 
         try {
             PreparedStatement pstm = conn.prepareStatement(sql);
@@ -152,7 +156,6 @@ public class DatabaseInitializer {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-
     }
 
     private static void addMockPosts(Connection conn){
@@ -172,8 +175,6 @@ public class DatabaseInitializer {
             (109, 'Black backpack', 'black_backpack.jpg', 'Medium-sized black backpack with padded shoulder straps, a front organizer pocket, two mesh side pockets, and a reflective strip across the lower front panel. Inside are several empty folders, a charging cable, a calculator, and a notebook with no clearly visible owner name. The bag was left near a seating area.', 'Crimson Hall', 'Bags', 'Unclaimed', '2026-10-01', '2026-11-01', 'Low', 0, 7),
             (110, 'Black sunglasses', 'black_sunglasses.jpg', 'Standard cheap pair of sunglasses.','RSU','Accessories','Unclaimed','2026-12-06','2027-01-06','Low', 0, 3);
            """;
-
-
 
         try (Statement st = conn.createStatement()) {
             st.execute(sql);

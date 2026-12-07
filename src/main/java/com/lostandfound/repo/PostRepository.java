@@ -9,7 +9,9 @@ public interface PostRepository {
      * Searches for all posts
      * @return {@link List}
      */
-    List<Post> findAll ();
+    List<Post> findAll();
+
+    List<Post> findAllForUser();
 
     /**
      * Save a new post into the database
@@ -25,14 +27,6 @@ public interface PostRepository {
      */
     Post findById(long ID);
 
-    void updatePost(Post post);
-
-    void deletePost(long listingID);
-
-    List<Post> searchByKeywordForUser(String keyword);
-
-    List<Post> searchByKeyword(String keyword);
-
     /**
      * Searches the database for the requested category then returns a list of all the rows
      * @param category
@@ -40,13 +34,26 @@ public interface PostRepository {
      */
     List<Post> searchCategory(String category);
 
-    List<Post> searchByLocationForUser(String location);
+    List<Post> searchByKeywordForUser(String keyword);
+    void updatePost(Post post);
 
+    void deletePost(long listingID);
+
+    // Credit: Nina — restores a soft-deleted post
+    void restorePost(long listingID);
+
+    List<Post> searchByKeyword(String keyword);
+
+    List<Post> searchByLocationForUser(String location);
     List<Post> searchByLocation(String location);
 
-    List<Post> findAllForUser();
+    List<Post> search(String keyword, String category, String location, boolean isAdmin);
+
+    // Credit: Nina — admin status-filtered search
+    List<Post> search(String keyword, String category, String location, String statusFilter, boolean isAdmin);
+
+    // unclaimed posts expired within the past month
+    List<Post> searchRecentlyExpiredForUser(String keyword, String category, String location);
 
     void updateExpiredStatus();
-
-    List<Post> search(String keyword, String category, String location, boolean isAdmin);
 }
