@@ -35,8 +35,8 @@ public class AccountSettings extends JPanel {
         this.userService = userService;
         this.controller = controller;
         buildPanel();
-        setPreferredSize(new Dimension(700, 500));
-    }
+        setPreferredSize(new Dimension(900, 650));
+        setMinimumSize(new Dimension(900, 650));    }
 
     private GridBagConstraints constraints(int column, int row, int width, int fill, double weightx, int anchor) {
         GridBagConstraints gbc = new GridBagConstraints();
@@ -196,7 +196,6 @@ public class AccountSettings extends JPanel {
                 return;
             }
 
-            // Optional: add your FieldChecks here
             // if (!fieldChecks.isPasswordLegal(newPassword) || !fieldChecks.passwordLength(newPassword)) { ... }
 
             User currentUser = UserSession.getInstance().getCurrentUser();
@@ -250,7 +249,6 @@ public class AccountSettings extends JPanel {
                 return;
             }
 
-            // Optional: basic email format check
             if (!newEmail.contains("@") || !newEmail.contains(".")) {
                 JOptionPane.showMessageDialog(dialog, "Please enter a valid email.");
                 return;

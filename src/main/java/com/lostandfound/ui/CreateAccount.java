@@ -140,7 +140,7 @@ public class CreateAccount extends JFrame implements ActionListener {
         lastNameField.setBounds(175, 345, 300, 35);
         lastNameTextFieldEmpty.setBounds(525, 345, 300, 35);
 
-        this.setResizable(false); //prevent frame from  being resized
+        this.setResizable(false);
         this.add(registerButton);
         this.add(enterUsernameLabel);
         this.add(usernameFieldEmpty);

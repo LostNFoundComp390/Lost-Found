@@ -56,20 +56,17 @@ public class BrowseListings extends JPanel {
     private final JButton resetButton;
     private final JButton createPostButton;
     private final JButton searchButton;
-<<<<<<< feat/create-accounts
     private final JButton accountSettings;
 
-    private final JButton dmfButton;
-    private final JButton rsuButton;
-    private final JButton huntButton;
-    private final JButton crimButton;
-    private final JButton maxwellButton;
-    private final JButton burnellButton;
-    private final JButton miscButton;
-=======
+//    private final JButton dmfButton;
+//    private final JButton rsuButton;
+//    private final JButton huntButton;
+//    private final JButton crimButton;
+//    private final JButton maxwellButton;
+//    private final JButton burnellButton;
+//    private final JButton miscButton;
     private final JComboBox<String> categoryBox;
     private final JComboBox<String> locationBox;
->>>>>>> main
     private final JTextField searchField;
     private final JLabel searchLabel;
 
@@ -123,11 +120,8 @@ public class BrowseListings extends JPanel {
 
         addPostPanel = new JPanel(new GridBagLayout());
         createPostButton = new JButton("+");
-<<<<<<< feat/create-accounts
         accountSettings = new JButton("Account Settings");
 
-=======
->>>>>>> main
         searchButton = new JButton("Search");
         resetButton = new JButton("Reset");
         logoutButton = new JButton("Log Out");
@@ -186,7 +180,6 @@ public class BrowseListings extends JPanel {
             }
         });
 
-<<<<<<< feat/create-accounts
         accountSettings.addActionListener(event -> {
             controls.showAccountSettings();
         });
@@ -195,7 +188,6 @@ public class BrowseListings extends JPanel {
         addPostPanel.setOpaque(false);
         addPostPanel.add(createPostButton, constraints(0,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
         addPostPanel.add(accountSettings, constraints(1,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
-=======
         resetButton.addActionListener(event -> resetFilters());
         searchField.addActionListener(event -> makeSearch());
         searchButton.addActionListener(event -> makeSearch());
@@ -204,7 +196,6 @@ public class BrowseListings extends JPanel {
         // Set up of right most button
         addPostPanel.setOpaque(false);
         addPostPanel.add(createPostButton, constraints(0, 0, 1, 1, 0, GridBagConstraints.NONE, GridBagConstraints.EAST));
->>>>>>> main
 
         searchPanel.add(searchLabel, BorderLayout.WEST);
         searchPanel.add(searchField, BorderLayout.CENTER);
@@ -485,7 +476,6 @@ public class BrowseListings extends JPanel {
     public void updateAdminVisibility() {
         User user = UserSession.getInstance().getCurrentUser();
         boolean isAdmin = (user != null && user.isAdmin());
-<<<<<<< feat/create-accounts
         boolean isLoggedIn = (user != null);
 
         createPostButton.setVisible(isAdmin);
@@ -494,8 +484,7 @@ public class BrowseListings extends JPanel {
 
         headerPanel.revalidate();
         headerPanel.repaint();
-=======
-        addPostPanel.setVisible(isAdmin);
+//        addPostPanel.setVisible(isAdmin);
         adminStatusPanel.setVisible(isAdmin);
 
         // show the All tab only for admins
@@ -513,7 +502,6 @@ public class BrowseListings extends JPanel {
         categoryPanel.revalidate();
         categoryPanel.repaint();
 
->>>>>>> main
         this.revalidate();
         this.repaint();
     }

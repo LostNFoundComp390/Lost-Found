@@ -102,8 +102,17 @@ public class ControllerFrame extends JFrame {
     public void showAccountSettings() {
         accountSettingsPanel.refresh();
         cardLayout.show(mainPanel, settings);
+
         setExtendedState(JFrame.NORMAL);
-        pack();
+
+        // Force size after the card is shown
+        SwingUtilities.invokeLater(() -> {
+            setSize(900, 650);
+            setPreferredSize(new Dimension(900, 650));
+            validate();
+            repaint();
+            setLocationRelativeTo(null);
+        });
     }
     public boolean claimButton(Post post) {
         User currentUser = UserSession.getInstance().getCurrentUser();
