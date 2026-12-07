@@ -452,6 +452,7 @@ public class BrowseListings extends JPanel {
 
     /**
      * This will handle what component can be seen by an admin
+     *
      */
     public void updateAdminVisibility() {
         User user = UserSession.getInstance().getCurrentUser();

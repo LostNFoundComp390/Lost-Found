@@ -135,7 +135,6 @@ public class Post {
     public String getValueStatus(){ return valueStatus; }
     public String getLocation(){ return location; }
     public boolean isExpired(){ return isExpired; }
-    // Credit: Nina
     public boolean isDeleted(){ return isDeleted; }
     public String getOwnerUsername(){ return ownerUsername; }
 
@@ -153,7 +152,6 @@ public class Post {
     public void setValueStatus(String value){ this.valueStatus = value; }
     public void setLocation(String location){ this.location = location; }
     public void setExpired(boolean expired){ this.isExpired = expired; }
-    // Credit: Nina
     public void setDeleted(boolean deleted){ this.isDeleted = deleted; }
     public void setOwnerUsername(String ownerUsername){ this.ownerUsername = ownerUsername; }
 

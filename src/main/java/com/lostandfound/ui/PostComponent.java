@@ -296,9 +296,6 @@ public class PostComponent extends JPanel {
             if (post.isDeleted()) {
                 statusBadge.setText("DELETED");
                 statusBadge.setBackground(deletedBadgeColor);
-                setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(deletedBadgeColor, 2),
-                        BorderFactory.createEmptyBorder(10, 10, 10, 10)));
             } else if ("claimed".equalsIgnoreCase(post.getStatus())) {
                 statusBadge.setText("CLAIMED");
                 statusBadge.setBackground(claimedBadgeColor);
