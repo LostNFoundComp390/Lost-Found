@@ -56,6 +56,15 @@ public class BrowseListings extends JPanel {
     private final JButton resetButton;
     private final JButton createPostButton;
     private final JButton searchButton;
+    private final JButton accountSettings;
+
+//    private final JButton dmfButton;
+//    private final JButton rsuButton;
+//    private final JButton huntButton;
+//    private final JButton crimButton;
+//    private final JButton maxwellButton;
+//    private final JButton burnellButton;
+//    private final JButton miscButton;
     private final JComboBox<String> categoryBox;
     private final JComboBox<String> locationBox;
     private final JTextField searchField;
@@ -111,6 +120,8 @@ public class BrowseListings extends JPanel {
 
         addPostPanel = new JPanel(new GridBagLayout());
         createPostButton = new JButton("+");
+        accountSettings = new JButton("Account Settings");
+
         searchButton = new JButton("Search");
         resetButton = new JButton("Reset");
         logoutButton = new JButton("Log Out");
@@ -169,6 +180,14 @@ public class BrowseListings extends JPanel {
             }
         });
 
+        accountSettings.addActionListener(event -> {
+            controls.showAccountSettings();
+        });
+
+        // Set up of right most button
+        addPostPanel.setOpaque(false);
+        addPostPanel.add(createPostButton, constraints(0,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
+        addPostPanel.add(accountSettings, constraints(1,0,1,1,0, GridBagConstraints.NONE, GridBagConstraints.EAST));
         resetButton.addActionListener(event -> resetFilters());
         searchField.addActionListener(event -> makeSearch());
         searchButton.addActionListener(event -> makeSearch());
@@ -456,9 +475,16 @@ public class BrowseListings extends JPanel {
      */
     public void updateAdminVisibility() {
         User user = UserSession.getInstance().getCurrentUser();
-
         boolean isAdmin = (user != null && user.isAdmin());
-        addPostPanel.setVisible(isAdmin);
+        boolean isLoggedIn = (user != null);
+
+        createPostButton.setVisible(isAdmin);
+        accountSettings.setVisible(isLoggedIn);
+        addPostPanel.setVisible(isLoggedIn);
+
+        headerPanel.revalidate();
+        headerPanel.repaint();
+//        addPostPanel.setVisible(isAdmin);
         adminStatusPanel.setVisible(isAdmin);
 
         // show the All tab only for admins

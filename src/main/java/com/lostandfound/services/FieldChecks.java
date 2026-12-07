@@ -100,24 +100,12 @@ public class FieldChecks
             return false;
     }//end isEmailTextFieldEmpty
 
-    //checks to see if email is connected to a username
-    //public boolean emailConnectedToUsername
+    public boolean isEmailSyntaxCorrect(String email) {
+        enteredEmail = email;
 
-    //    public boolean isEmailSyntaxCorrect(String email)
-    //    {
-    //
-    //        enteredEmail = email;
-    //        boolean isEmailSyntaxRight = false;
-    //        int lengthOfEmail = enteredEmail.length();
-    //
-    //        if(enteredEmail.substring((lengthOfEmail - 19), (lengthOfEmail - 1)).equals("@student.bridgew.edu"))
-    //            isEmailSyntaxRight = true;
-    //        else
-    //            isEmailSyntaxRight = false;
-    //
-    //        return isEmailSyntaxRight;
-
-    //    }
+        // Return true only if the email contains both @ and .
+        return enteredEmail.contains("@") && enteredEmail.contains(".");
+    }
     //Checks to see if First Name textbox is empty
     public boolean isFirstNameFieldEmpty(String firstName)
     {

@@ -41,4 +41,11 @@ public interface UserRepository {
      * @param username
      */
     void delete(String username);
+
+    void updateUsername(int userId, String newUsername);
+
+    void updatePassword(int userId, String hashedPassword);
+
+    void updateEmail(int userId, String newEmail);
+
 }

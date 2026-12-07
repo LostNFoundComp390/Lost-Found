@@ -62,7 +62,7 @@ public class UserService {
      * @throws ValidationException if any required field is blank or null
      * @throws DuplicateUserException if the user already exists
      */
-   public void register(String role, String username, String password, String email) {
+    public void register(String role, String username, String password, String email) {
         if (isBlank(role) || isBlank(username) || isBlank(password) || isBlank(email)) {
             throw new ValidationException("All fields are required.");
         }
@@ -70,10 +70,10 @@ public class UserService {
         if (!repo.exists(username)) {
             String hashedPassword = hashPassword(password);
             User newUser = User.of(
-                role,
-                username,
-                hashedPassword,
-                email
+                    role,
+                    username,
+                    hashedPassword,
+                    email
             );
             repo.save(newUser);
         } else {
@@ -119,4 +119,35 @@ public class UserService {
     private String hashPassword(String plaintext) {
         return Password.hash(plaintext).withBcrypt().getResult();
     }
+
+    public boolean changeUsername(User user, String newUsername) {
+        if (isBlank(newUsername)) {
+            return false;
+        }
+
+        if (repo.exists(newUsername)) {
+            return false;
+        }
+
+        repo.updateUsername(user.getUserID(), newUsername);
+        return true;
+    }
+
+    public boolean changePassword(User user, String newPassword) {
+        if (isBlank(newPassword)) {
+            return false;
+        }
+        String hashed = hashPassword(newPassword);
+        repo.updatePassword(user.getUserID(), hashed);
+        return true;
+    }
+    public boolean changeEmail(User user, String newEmail) {
+        if (isBlank(newEmail)) {
+            return false;
+        }
+        repo.updateEmail(user.getUserID(), newEmail);
+        return true;
+    }
 }
+
+

@@ -10,6 +10,7 @@ import com.lostandfound.model.UserSession;
 import com.lostandfound.services.ClaimService;
 import com.lostandfound.services.PostService;
 import com.lostandfound.services.UserService;
+import com.lostandfound.ui.AccountSettings;
 import com.lostandfound.ui.BrowseListings;
 import com.lostandfound.ui.LoginUI;
 import com.lostandfound.ui.ViewClaimants;
@@ -33,12 +34,15 @@ public class ControllerFrame extends JFrame {
     private final Font myFont = new Font("Tahoma", Font.PLAIN, 20);
     public final String login = "LOGIN";
     public final String browsing = "BROWSING";
+    public final String settings = "ACCOUNT SETTINGS";
     private final ClaimService claimService;
     private final PostService postService;
     private CardLayout cardLayout;
     private JPanel mainPanel;
     private BrowseListings browsingPanel;
     private LoginUI loginPanel;
+    private AccountSettings accountSettingsPanel;
+
 
     public ControllerFrame(UserService userService, PostService postService, ClaimService claimService) {
         // Initialization
@@ -55,6 +59,7 @@ public class ControllerFrame extends JFrame {
         // This initializes an instance of the login screen
         loginPanel = new LoginUI(this, userService);
         browsingPanel = new BrowseListings(this, userService, postService);
+        accountSettingsPanel = new AccountSettings(this, userService);
 
         // Add enter key support
         getRootPane().setDefaultButton(loginPanel.getLoginButton());
@@ -62,7 +67,7 @@ public class ControllerFrame extends JFrame {
         // Add our cards to the controller
         mainPanel.add(loginPanel, login);
         mainPanel.add(browsingPanel, browsing);
-
+        mainPanel.add(accountSettingsPanel, settings);
         // put the container into the frame
         setContentPane(mainPanel);
 
@@ -94,6 +99,21 @@ public class ControllerFrame extends JFrame {
         setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
+    public void showAccountSettings() {
+        accountSettingsPanel.refresh();
+        cardLayout.show(mainPanel, settings);
+
+        setExtendedState(JFrame.NORMAL);
+
+        // Force size after the card is shown
+        SwingUtilities.invokeLater(() -> {
+            setSize(900, 650);
+            setPreferredSize(new Dimension(900, 650));
+            validate();
+            repaint();
+            setLocationRelativeTo(null);
+        });
+    }
     public boolean claimButton(Post post) {
         User currentUser = UserSession.getInstance().getCurrentUser();
 
