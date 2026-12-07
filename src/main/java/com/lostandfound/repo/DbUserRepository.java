@@ -111,16 +111,33 @@ public class DbUserRepository implements UserRepository {
     }
 
     @Override
-    public void delete(String username){
+    public void delete(String username) {
+        String deletePosts = "DELETE FROM Posts WHERE owner_id = (SELECT user_id FROM Users WHERE username = ?)";
+        String deleteClaims = "DELETE FROM Claims WHERE user_id = (SELECT user_id FROM Users WHERE username = ?)";
+        String deleteUser = "DELETE FROM Users WHERE username = ?";
 
-        String sql = "DELETE FROM Users WHERE username = ?";
+        try (Connection conn = db.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement psPosts = conn.prepareStatement(deletePosts);
+                 PreparedStatement psClaims = conn.prepareStatement(deleteClaims);
+                 PreparedStatement psUser = conn.prepareStatement(deleteUser)) {
 
-        try (Connection conn = db.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.executeUpdate();
+                psPosts.setString(1, username);
+                psPosts.executeUpdate();
+
+                psClaims.setString(1, username);
+                psClaims.executeUpdate();
+
+                psUser.setString(1, username);
+                psUser.executeUpdate();
+
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
-            throw new DataAccessException(e);
+            throw new RuntimeException(e);
         }
     }
     @Override
@@ -131,6 +148,37 @@ public class DbUserRepository implements UserRepository {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, newUsername);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void updatePassword(int userId, String hashedPassword) {
+        String sql = "UPDATE Users SET password = ? WHERE user_id = ?";
+
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, hashedPassword);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+    @Override
+    public void updateEmail(int userId, String newEmail) {
+        String sql = "UPDATE Users SET email = ? WHERE user_id = ?";
+
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, newEmail);
             ps.setInt(2, userId);
             ps.executeUpdate();
 

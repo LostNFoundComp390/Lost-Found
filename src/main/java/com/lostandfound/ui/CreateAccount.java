@@ -40,7 +40,7 @@ public class CreateAccount extends JFrame implements ActionListener {
     JLabel illegalPassword = new JLabel("Passwords cannot contain spaces. Please try again.");
     JLabel passwordTooShort = new JLabel("Password is not long enough. Try again.");
     JLabel emailTextFieldEmpty = new JLabel("No email address was entered.");
-    JLabel emailInUse = new JLabel("Email entered is associated with another account. Please enter new email");
+    JLabel isEmailLegal = new JLabel("Email entered is associated with another account. Please enter new email");
     JLabel illegalEmail = new JLabel("Incorrect email syntax. Please enter a valid email.");
     JLabel firstNameTextFieldEmpty = new JLabel("Please enter your first name.");
     JLabel lastNameTextFieldEmpty = new JLabel("Please enter your last name.");
@@ -198,89 +198,71 @@ public class CreateAccount extends JFrame implements ActionListener {
             isPasswordTooShort = fieldChecks.passwordLength(password);
 
             isEmailTextFieldEmpty = fieldChecks.isEmailTextFieldEmpty(email);
-            // isEmailSyntaxCorrect = fieldChecks.isEmailSyntaxCorrect(email);
+            isEmailSyntaxCorrect = fieldChecks.isEmailSyntaxCorrect(email);
 
             isFirstNameFieldEmpty = fieldChecks.isFirstNameFieldEmpty(firstName);
             isLastNameFieldEmpty = fieldChecks.isLastNameFieldEmpty(lastName);
 
-            if(isUsernameFieldEmpty)
-            {
+            if (isUsernameFieldEmpty) {
                 usernameFieldEmpty.setVisible(true);
                 usernameUnavailable.setVisible(false);
                 usernameTooSmall.setVisible(false);
 
-            }
-            else if(!isUsernameAvailable)
-            {
+            } else if (!isUsernameAvailable) {
                 usernameUnavailable.setVisible(true);
                 usernameFieldEmpty.setVisible(false);
                 usernameTooSmall.setVisible(false);
-            }
-            else if(!isUsernameMinimumLength)
-            {
+            } else if (!isUsernameMinimumLength) {
                 usernameTooSmall.setVisible(true);
                 usernameUnavailable.setVisible(false);
                 usernameFieldEmpty.setVisible(false);
-            }
-            else
-            {
+            } else {
                 usernameTooSmall.setVisible(false);
                 usernameUnavailable.setVisible(false);
                 usernameFieldEmpty.setVisible(false);
             }
 
-            if(isPasswordFieldEmpty)
-            {
+            if (isPasswordFieldEmpty) {
                 passwordFieldEmpty.setVisible(true);
                 passwordsDontMatch.setVisible(false);
                 illegalPassword.setVisible(false);
                 passwordTooShort.setVisible(false);
-            }
-            else if(!doPasswordsMatch)
-            {
+            } else if (!doPasswordsMatch) {
                 passwordFieldEmpty.setVisible(false);
                 passwordsDontMatch.setVisible(true);
                 illegalPassword.setVisible(false);
                 passwordTooShort.setVisible(false);
-            }
-            else if(!isPasswordLegal)
-            {
+            } else if (!isPasswordLegal) {
                 passwordFieldEmpty.setVisible(false);
                 passwordsDontMatch.setVisible(false);
                 illegalPassword.setVisible(true);
                 passwordTooShort.setVisible(false);
-            }
-            else if (!isPasswordTooShort)
-            {
+            } else if (!isPasswordTooShort) {
                 passwordFieldEmpty.setVisible(false);
                 passwordsDontMatch.setVisible(false);
                 illegalPassword.setVisible(false);
                 passwordTooShort.setVisible(true);
-            }
-            else
-            {
+            } else {
                 passwordFieldEmpty.setVisible(false);
                 passwordsDontMatch.setVisible(false);
                 illegalPassword.setVisible(false);
                 passwordTooShort.setVisible(false);
             }
 
-            if(isEmailTextFieldEmpty)
-            {
+            if (isEmailTextFieldEmpty) {
                 emailTextFieldEmpty.setVisible(true);
                 illegalEmail.setVisible(false);
-
             }
-            //             else if(!isEmailSyntaxCorrect)
-            //             {
-            //                 emailTextFieldEmpty.setVisible(false);
-            //                 illegalEmail.setVisible(true);
-            //             }
-            //             else
-            //             {
-            //                 emailTextFieldEmpty.setVisible(false);
-            //                 illegalEmail.setVisible(false);
-            //             }
+            else if(!isEmailSyntaxCorrect)
+            {
+                emailTextFieldEmpty.setVisible(false);
+                illegalEmail.setVisible(true);
+            }
+            else
+            {
+                emailTextFieldEmpty.setVisible(false);
+                illegalEmail.setVisible(false);
+            }
 
             if (isFirstNameFieldEmpty) {
                 this.setVisible(true);
@@ -298,7 +280,7 @@ public class CreateAccount extends JFrame implements ActionListener {
                 lastNameTextFieldEmpty.setVisible(false);
             }
 
-            if (!isUsernameFieldEmpty && isUsernameAvailable && isUsernameMinimumLength && !isPasswordFieldEmpty && doPasswordsMatch && isPasswordLegal && isPasswordTooShort && !isEmailTextFieldEmpty && !isFirstNameFieldEmpty && !isLastNameFieldEmpty) {
+            if (!isUsernameFieldEmpty && isUsernameAvailable && isUsernameMinimumLength && !isPasswordFieldEmpty && doPasswordsMatch && isPasswordLegal && isPasswordTooShort && !isEmailTextFieldEmpty && isEmailSyntaxCorrect && !isFirstNameFieldEmpty && !isLastNameFieldEmpty) {
                 userService.register(user, username, password, email);
                 this.dispose();
                 new LoginUI(controller, userService);

@@ -91,7 +91,6 @@ public class UserService {
      * @throws UserNotFoundException if user doesn't exist
      */
     public void delete(String username) {
-        requireAdminSession();
 
         if (isBlank(username)) {
             throw new ValidationException("Username is empty");
@@ -102,15 +101,7 @@ public class UserService {
         repo.delete(username);
     }
 
-    private void requireAdminSession() {
-        User current = UserSession.getInstance().getCurrentUser();
-        if (current == null) {
-            throw new AuthorizationException("Your session has expired. Please log in again.");
-        }
-        if (!current.isAdmin()) {
-            throw new AuthorizationException("Admin privileges are required for this action.");
-        }
-    }
+
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
@@ -132,4 +123,22 @@ public class UserService {
         repo.updateUsername(user.getUserID(), newUsername);
         return true;
     }
+
+    public boolean changePassword(User user, String newPassword) {
+        if (isBlank(newPassword)) {
+            return false;
+        }
+        String hashed = hashPassword(newPassword);
+        repo.updatePassword(user.getUserID(), hashed);
+        return true;
+    }
+    public boolean changeEmail(User user, String newEmail) {
+        if (isBlank(newEmail)) {
+            return false;
+        }
+        repo.updateEmail(user.getUserID(), newEmail);
+        return true;
+    }
 }
+
+
