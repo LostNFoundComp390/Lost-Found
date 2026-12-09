@@ -3,7 +3,7 @@ package com.lostandfound.db;
 import com.password4j.Password;
 
 import java.sql.*;
-
+// This is a temporary change just to demonstrate gitActions
 public class DatabaseInitializer {
     public static void initialize(Database database) throws SQLException {
         try (Connection conn = database.getConnection()) {
